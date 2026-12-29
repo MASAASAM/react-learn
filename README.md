@@ -138,16 +138,63 @@ React と TypeScript の基礎から環境構築、REST API 連携、主要フ�
 # 依存パッケージをインストール
 npm install
 
-# 開発サーバーを起動（http://localhost:3000）
+# 開発サーバーを起動（http://127.0.0.1:3000 — ローカルからのみアクセス可能）
 npm run dev
 ```
+
+### ローカル環境でのアクセス制限について
+ローカル環境で `npm run dev` または `npm run preview` を実行した場合、外部ネットワーク（同一 LAN 内の他端末など）からのアクセスを防ぐため、既定で以下の制限が自動で有効になります。
+
+- **ループバックアドレス限定バインド**: サーバーを `127.0.0.1` のみにバインドし、外部インターフェースでは待ち受けません。
+- **アクセス元・ヘッダー検証**: 接続元 IP（`127.0.0.1` / `::1`）、`Host` ヘッダー、`Origin` ヘッダー、`X-Forwarded-For` ヘッダーを検証し、ローカル以外からのリクエストには `403 Forbidden` を返します。
+
+### 外部からアクセスさせるための設定方法
+スマートフォン実機確認や同一 LAN 内の他端末からローカルサーバーへアクセスしたい場合は、環境変数 `ALLOW_EXTERNAL_ACCESS="true"` を指定することで外部インターフェース（`0.0.0.0:3000`）での待ち受けに切り替えられます。
+
+#### 方法 1: コマンド実行時のみ一時的に許可する（推奨）
+
+**macOS / Linux:**
+```bash
+ALLOW_EXTERNAL_ACCESS=true npm run dev
+# 本番ビルドプレビューの場合
+ALLOW_EXTERNAL_ACCESS=true npm run preview
+```
+
+**Windows (PowerShell):**
+```powershell
+$env:ALLOW_EXTERNAL_ACCESS="true"; npm run dev
+# 本番ビルドプレビューの場合
+$env:ALLOW_EXTERNAL_ACCESS="true"; npm run preview
+```
+
+**Windows (コマンドプロンプト):**
+```cmd
+set ALLOW_EXTERNAL_ACCESS=true && npm run dev
+```
+
+#### 方法 2: `.env` ファイルで設定する
+プロジェクトルートに `.env`（または `.env.local`）を作成し、以下を記述してから `npm run dev` を起動します。
+
+```env
+# 外部（0.0.0.0）からのアクセスを許可
+ALLOW_EXTERNAL_ACCESS="true"
+
+# 任意: 許可するホスト名・IP をカンマ区切りで制限（未指定時は全ホスト許可）
+ALLOWED_HOSTS="localhost,127.0.0.1,192.168.1.10"
+```
+
+#### 確認手順とセキュリティ上の注意点
+1. 起動後に表示される `Network: http://<ローカルIP>:3000/` の URL へ同一ネットワーク内の端末からアクセスします。
+2. OS のファイアウォール（macOS のファイアウォール、Windows Defender ファイアウォール、Linux の `ufw` など）がポート `3000` をブロックしている場合は、必要に応じて受信許可ルールを追加してください。
+3. 公共 Wi-Fi など信頼できないネットワークでは `ALLOW_EXTERNAL_ACCESS="true"` を有効にしないでください。検証が終わったら設定を削除または `"false"` に戻すことを推奨します。
+4. インターネットへ一般公開する場合は `npm run dev` を直接公開せず、`npm run build` で生成した `dist/` を静的ホスティングサービスや HTTPS 対応のリバースプロキシ経由で配信してください。
 
 ### その他の npm スクリプト
 
 | コマンド | 用途 |
 | :--- | :--- |
-| `npm run dev` | 開発サーバーを起動（ポート 3000） |
+| `npm run dev` | 開発サーバーを起動（既定では `127.0.0.1:3000` に限定） |
 | `npm run build` | 本番用に最適化ビルドして `dist/` へ出力 |
-| `npm run preview` | 本番ビルド結果をローカルでプレビュー確認 |
+| `npm run preview` | 本番ビルド結果をローカルでプレビュー確認（既定では `127.0.0.1:3000` に限定） |
 | `npm run lint` | TypeScript の型チェック（`tsc --noEmit`）を実行 |
 | `npm run clean` | ビルド成果物（`dist`）を削除 |
