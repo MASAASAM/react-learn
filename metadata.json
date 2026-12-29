@@ -1,0 +1,6 @@
+{
+  "name": "React & TS Lab",
+  "description": "React・TypeScript・環境構築・API連携・主要フレームワークをリアルタイムコードエディタと進捗ダッシュボードで体系的に学べる実践Webアプリ",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
