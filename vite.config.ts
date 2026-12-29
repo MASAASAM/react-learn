@@ -79,6 +79,15 @@ function localAccessOnlyPlugin(enabled: boolean): Plugin {
   };
 }
 
+function parsePort(raw: string | undefined, fallback = 3000): number {
+  if (!raw) return fallback;
+  const parsed = Number.parseInt(raw.trim(), 10);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+    return fallback;
+  }
+  return parsed;
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const isHostedPreview = isHostedPreviewEnv(env);
@@ -87,6 +96,10 @@ export default defineConfig(({ mode }) => {
     process.env.ALLOW_EXTERNAL_ACCESS === 'true' ||
     env.ALLOW_EXTERNAL_ACCESS === 'true';
   const enforceLocalOnly = !allowExternal;
+
+  const port = isHostedPreview
+    ? 3000
+    : parsePort(process.env.PORT || env.PORT, 3000);
 
   const customHostsRaw = process.env.ALLOWED_HOSTS || env.ALLOWED_HOSTS || '';
   const customHosts = customHostsRaw
@@ -137,6 +150,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: enforceLocalOnly ? '127.0.0.1' : '0.0.0.0',
+      port,
       strictPort: true,
       allowedHosts,
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
@@ -147,6 +161,7 @@ export default defineConfig(({ mode }) => {
     },
     preview: {
       host: enforceLocalOnly ? '127.0.0.1' : '0.0.0.0',
+      port,
       strictPort: true,
       allowedHosts,
     },
