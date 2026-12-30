@@ -760,6 +760,400 @@ export default function App() {
             'クリーンアップ関数を返すことで、コンポーネントのアンマウント時や依存配列の変化時に古いタイマーが確実に解除されます。',
         },
       },
+      {
+        id: 'react-performance-antipatterns',
+        moduleId: 'react-core',
+        orderLabel: '2.4',
+        title: '処理が重くなる悪い実装例と React Compiler による最新最適化',
+        summary:
+          'React アプリが極端に遅くなる代表的なアンチパターンと、以前はNGとされていたものの現在では React Compiler により自動最適化される書き方の違いを体系的に学びます。',
+        level: '実践',
+        estimatedMinutes: 22,
+        concepts: [
+          {
+            heading: 'なぜ React アプリは遅くなるのか？',
+            body: 'React の処理が重くなる主な原因は「DOM ごと破棄・再生成される再マウント」「無関係な広いツリーへの過剰な再レンダリング」「数千件の DOM ノード一括生成」「直列の通信待ち（ウォーターフォール）」の 4 つに大別されます。',
+            points: [
+              '再レンダリング自体は軽量なことが多いが、毎回アンマウント＆再マウントが起きると DOM 生成と State 初期化で一気に重くなる',
+              '上位コンポーネントに高頻度で変わる State（マウス座標・文字入力など）を置くと、巨大な配下ツリー全体が巻き込まれる',
+              '派生データを useEffect + setState で同期すると、1回の操作で不要な2回レンダリングが発生する',
+            ],
+          },
+          {
+            heading: 'React Compiler（React 19 以降）が変えた最適化の常識',
+            body: '従来の React では「Props にインライン関数やオブジェクトを渡すと子コンポーネントが毎回再描画される」「計算結果を useMemo で囲わないと重い」という理由から、開発者が手動で React.memo / useCallback / useMemo を書く必要がありました。現在の React Compiler（babel-plugin-react-compiler）を導入した環境では、ビルド時の静的解析によって値・関数・JSX を細粒度で自動メモ化してくれます。',
+            points: [
+              'インライン関数・インラインオブジェクト・一般的な派生計算の多くは React Compiler が自動でキャッシュする',
+              'ただし「コンポーネント内で別コンポーネントを定義」「不正な key」「useEffect の二重描画」「巨大な未仮想化リスト」「直列 await」などの設計上の悪い実装はコンパイラでは解消できない',
+              '重要: React のルール違反（レンダリング中の直接ミューテーションや ref.current の読み書き）があると、コンパイラはそのコンポーネントの最適化を安全のためスキップする',
+            ],
+          },
+        ],
+        performanceCases: [
+          {
+            id: 'perf-nested-component',
+            title: 'コンポーネントの中で別コンポーネントを定義してしまう',
+            status: 'still-bad',
+            statusLabel: '現在もNG · コンパイラでは解消不可',
+            impactSummary: '親の再描画のたびに子 DOM が破棄＆再生成され、フォーカスや内部 State も毎回消滅',
+            whySlow:
+              '親関数コンポーネントの本体内で子コンポーネント関数を宣言すると、親が再レンダリングされるたびに「まったく別の関数参照」が生成されます。React は型が変わったと判定し、子の DOM ツリーごとアンマウントして最初から作り直します。',
+            compilerNote:
+              'React Compiler を有効にしていても、ネスト定義されたコンポーネントのアンマウント＆再マウントは解消されません。必ずモジュールトップレベル（親の外）で定義してください。',
+            badCode: `// ❌ 悪い例: 親のレンダリングごとに ChildInput が別コンポーネント扱いになる
+function Parent() {
+  const [count, setCount] = useState(0);
+
+  function ChildInput() {
+    const [text, setText] = useState('');
+    return <input value={text} onChange={(e) => setText(e.target.value)} />;
+  }
+
+  return (
+    <div>
+      <button onClick={() => setCount((c) => c + 1)}>Count: {count}</button>
+      <ChildInput /> {/* count が増えるたびに入力内容とフォーカスが消失 */}
+    </div>
+  );
+}`,
+            goodCode: `// ✅ 良い例: 子コンポーネントは親の外（トップレベル）で定義する
+function ChildInput() {
+  const [text, setText] = useState('');
+  return <input value={text} onChange={(e) => setText(e.target.value)} />;
+}
+
+function Parent() {
+  const [count, setCount] = useState(0);
+  return (
+    <div>
+      <button onClick={() => setCount((c) => c + 1)}>Count: {count}</button>
+      <ChildInput /> {/* 再マウントされず入力状態も維持される */}
+    </div>
+  );
+}`,
+          },
+          {
+            id: 'perf-unstable-key',
+            title: 'key に Math.random() や並び替え・削除されるリストの index を使う',
+            status: 'still-bad',
+            statusLabel: '現在もNG · コンパイラでは解消不可',
+            impactSummary: 'リスト全体の DOM 再構築や入力状態のズレを引き起こし、描画コストが急増',
+            whySlow:
+              'key={Math.random()} は毎レンダリングで全要素の key が変わるため、1件の変更でも全行の DOM が作り直されます。また先頭挿入・削除・ソートを行うリストで key={index} を使うと、React が別アイテムの DOM を誤って再利用し、全行の再計算と表示バグを招きます。',
+            compilerNote:
+              'key による差分検知（Reconciliation）はランタイムの設計仕様であり、コンパイラは一意 ID を自動補完できません。必ずデータベース ID などの安定した一意キーを指定します。',
+            badCode: `// ❌ 悪い例: 毎回ランダムな key で全要素が再マウントされる
+{items.map((item) => (
+  <Row key={Math.random()} item={item} />
+))}
+
+// ❌ 並び替え・削除があるリストでの index 指定もNG
+{items.map((item, index) => (
+  <EditableRow key={index} item={item} />
+))}`,
+            goodCode: `// ✅ 良い例: データ固有の安定した一意 ID を key に使う
+{items.map((item) => (
+  <EditableRow key={item.id} item={item} />
+))}`,
+          },
+          {
+            id: 'perf-effect-derived',
+            title: '派生状態を useEffect + useState で同期してしまう',
+            status: 'still-bad',
+            statusLabel: '現在もNG · コンパイラでは解消不可',
+            impactSummary: '1回の状態変更につき不要な2回レンダリングと中間状態のチラつきが発生',
+            whySlow:
+              'items や query が変わったときに useEffect 内で setFiltered(...) を呼ぶと、「古い filtered で一度描画 → Effect 実行 → 新しい filtered で再描画」という無駄な 2 段階レンダリングが必ず走ります。',
+            compilerNote:
+              'useEffect は外部同期用の副作用として扱われるため、React Compiler が自動で取り除くことはありません。レンダリング中の直接計算へ書き換えることで 1 回の描画で完結し、さらにコンパイラによる自動メモ化の恩恵も受けられます。',
+            badCode: `// ❌ 悪い例: useEffect で派生 State を更新（毎回 2 回描画される）
+const [filtered, setFiltered] = useState<Item[]>([]);
+
+useEffect(() => {
+  setFiltered(items.filter((item) => item.name.includes(query)));
+}, [items, query]);`,
+            goodCode: `// ✅ 良い例: レンダリング中に直接計算する（1 回の描画で完了）
+const filtered = items.filter((item) => item.name.includes(query));
+
+// ※ コンパイラ未導入で計算が非常に重い場合のみ useMemo を検討`,
+          },
+          {
+            id: 'perf-huge-list-state',
+            title: '高頻度更新 State の上位配置 & 数千件リストの非仮想化描画',
+            status: 'still-bad',
+            statusLabel: '現在もNG · 設計改善が必要',
+            impactSummary: '数千〜数万の DOM ノード生成でメインスレッドが詰まり、入力やスクロールがカクつく',
+            whySlow:
+              'ブラウザは画面外にある大量の DOM 要素でもレイアウト計算とペイントコストを支払います。さらに検索入力などの高頻度 State を巨大な親コンポーネントに置くと、キー入力のたびに重たい再描画がブロックします。',
+            compilerNote:
+              'React Compiler は変化していない子コンポーネントの再描画スキップには役立ちますが、1万件の DOM を画面に一括生成する負荷や、O(n²) の非効率なアルゴリズムまでは解決できません。State の局所化・リスト仮想化（@tanstack/react-virtual 等）・useDeferredValue を組み合わせます。',
+            badCode: `// ❌ 悪い例: 10,000 件すべてをそのまま DOM 出力し、親の入力で毎回同期更新
+function HeavyTable({ rows }: { rows: Row[] }) {
+  const [query, setQuery] = useState('');
+  const matched = rows.filter((r) => r.title.includes(query));
+
+  return (
+    <div>
+      <input value={query} onChange={(e) => setQuery(e.target.value)} />
+      {matched.map((r) => <div key={r.id}>{r.title}</div>)}
+    </div>
+  );
+}`,
+            goodCode: `// ✅ 良い例: useDeferredValue で入力応答を優先 + 表示件数制限 / 仮想化
+function HeavyTable({ rows }: { rows: Row[] }) {
+  const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
+  const matched = rows.filter((r) => r.title.includes(deferredQuery));
+
+  // 実務では @tanstack/react-virtual で画面内のみ描画、またはページネーション
+  const visible = matched.slice(0, 100);
+  return (
+    <div>
+      <input value={query} onChange={(e) => setQuery(e.target.value)} />
+      {visible.map((r) => <div key={r.id}>{r.title}</div>)}
+    </div>
+  );
+}`,
+          },
+          {
+            id: 'perf-waterfall',
+            title: '独立した API 通信を直列 await する（リクエストウォーターフォール）',
+            status: 'still-bad',
+            statusLabel: '現在もNG · コンパイラでは解消不可',
+            impactSummary: '通信待ち時間が足し算で増大し、画面表示完了まで数秒待たされる',
+            whySlow:
+              'お互いに依存関係のない複数の fetch を順番に await すると、1つ目が終わるまで2つ目が開始されません（例: 300ms + 300ms + 300ms = 900ms）。',
+            compilerNote:
+              '非同期通信の並列化はコンパイラが自動変換しないため、Promise.all() での並列取得や TanStack Query / Server Components での並列フェッチを明示的に書きます。',
+            badCode: `// ❌ 悪い例: 独立した API を直列に待機（合計時間が加算される）
+const user = await fetchUser(id);
+const courses = await fetchCourses(id);
+const badges = await fetchBadges(id);`,
+            goodCode: `// ✅ 良い例: 依存関係がない通信は Promise.all で並列実行
+const [user, courses, badges] = await Promise.all([
+  fetchUser(id),
+  fetchCourses(id),
+  fetchBadges(id),
+]);`,
+          },
+          {
+            id: 'perf-inline-callback',
+            title: 'Props にインラインのアロー関数を渡す (onClick={() => ...})',
+            status: 'compiler-optimized',
+            statusLabel: '以前は悪い例 → React Compiler で自動最適化',
+            impactSummary: '旧実装では毎回関数が再生成され React.memo が無効化されていたが、コンパイラ導入環境では解消',
+            whySlow:
+              '従来の React では、レンダリングのたびに新しい関数オブジェクト () => handleSelect(id) が作られるため、せっかく React.memo で包んだ子コンポーネントも Props の参照不一致により毎回再レンダリングされてしまいました。',
+            compilerNote:
+              '【コンパイラ最適化により解消】React Compiler 有効環境では、依存値が変わらない限りインライン関数と JSX がビルド時に自動メモ化されます。手動の useCallback を書かなくても不要な再描画が抑えられます。※ ただし React Compiler 未導入の既存プロジェクトでは、重い React.memo 子コンポーネントへ渡す際に引き続き useCallback が有効です。',
+            badCode: `// 以前の常識: コンパイラ未導入環境では毎回新しい関数が作られ、
+// React.memo(HeavyItem) のメモ化が効かなくなるため避けられていた
+function List({ items, onSelect }: Props) {
+  return items.map((item) => (
+    <HeavyItem
+      key={item.id}
+      item={item}
+      onSelect={() => onSelect(item.id)}
+    />
+  ));
+}`,
+            goodCode: `// ✅ React Compiler 導入環境: インラインのままシンプルに書いて自動最適化される
+function List({ items, onSelect }: Props) {
+  return items.map((item) => (
+    <HeavyItem
+      key={item.id}
+      item={item}
+      onSelect={() => onSelect(item.id)}
+    />
+  ));
+}
+
+// ※ コンパイラ未導入かつ計測上ボトルネックな場合のみ
+// useCallback + React.memo を手動適用する`,
+          },
+          {
+            id: 'perf-inline-object',
+            title: 'Props にインラインのオブジェクト・配列リテラルを渡す',
+            status: 'compiler-optimized',
+            statusLabel: '以前は悪い例 → React Compiler で自動最適化',
+            impactSummary: '旧実装では {} / [] の参照変化で子や useEffect が毎回再実行されていたが、コンパイラが自動キャッシュ',
+            whySlow:
+              'JavaScript では { color: "sky" } === { color: "sky" } が false のため、従来の React では Props や useEffect 依存配列にインラインオブジェクトを渡すと毎レンダリングで「変更あり」と判定されていました。',
+            compilerNote:
+              '【コンパイラ最適化により解消】React Compiler は中身のプロパティが変わっていないオブジェクトや配列リテラルを自動メモ化し、同一参照を維持します。ただしコンパイラ未導入環境では再生成される点に注意し、コンポーネント外に出せる完全な定数オブジェクトは外に置くと意図も明確です。',
+            badCode: `// 以前の常識: 毎回新しいオブジェクト参照になり、
+// 子の再描画や useEffect の再発火を引き起こしていた
+function Dashboard({ theme }: { theme: string }) {
+  return (
+    <Chart
+      options={{ animate: true, theme }}
+      margins={[16, 24, 16, 24]}
+    />
+  );
+}`,
+            goodCode: `// ✅ React Compiler 導入環境: そのまま書いても theme が不変なら参照が維持される
+// さらに不変の定数配列はモジュール外に定義しておくと環境を問わず安全
+const DEFAULT_MARGINS = [16, 24, 16, 24] as const;
+
+function Dashboard({ theme }: { theme: string }) {
+  return (
+    <Chart
+      options={{ animate: true, theme }}
+      margins={DEFAULT_MARGINS}
+    />
+  );
+}`,
+          },
+          {
+            id: 'perf-manual-usememo',
+            title: '配列フィルタ・集計を useMemo で囲まずにそのまま記述する',
+            status: 'compiler-optimized',
+            statusLabel: '以前は悪い例 → React Compiler で自動最適化',
+            impactSummary: '旧実装では無関係な State 更新でも毎回再計算されたが、コンパイラが依存関係を解析して自動メモ化',
+            whySlow:
+              '従来の React では、コンポーネント内の別の State（例: モーダル開閉フラグ）が変わっただけでも、useMemo されていない items.filter(...).sort(...) が毎回最初から再計算されていました。一方で手動の useMemo は依存配列の書き漏れバグやコード肥大化を招きやすい課題がありました。',
+            compilerNote:
+              '【コンパイラ最適化により解消】React Compiler は items や keyword が変わっていない再レンダリングで計算結果を自動キャッシュします。ただし、コンパイラ未導入プロジェクトで数千件規模の重い集計を行う場合や、参照安定性が外部ライブラリの要件になっている場合は引き続き useMemo が役立ちます。',
+            badCode: `// 以前の常識: コンパイラなしでは isOpen が変わるたびにも再計算されるため、
+// 手動で useMemo(..., [items, keyword]) を書く必要があった
+function Catalog({ items, keyword }: Props) {
+  const [isOpen, setIsOpen] = useState(false);
+  const sorted = items
+    .filter((i) => i.name.includes(keyword))
+    .sort((a, b) => a.price - b.price);
+
+  return <CatalogView items={sorted} open={isOpen} onToggle={() => setIsOpen((v) => !v)} />;
+}`,
+            goodCode: `// ✅ React Compiler 導入環境: 素直な記述のまま、
+// items / keyword が不変なら sorted の再計算が自動スキップされる
+function Catalog({ items, keyword }: Props) {
+  const [isOpen, setIsOpen] = useState(false);
+  const sorted = items
+    .filter((i) => i.name.includes(keyword))
+    .sort((a, b) => a.price - b.price);
+
+  return <CatalogView items={sorted} open={isOpen} onToggle={() => setIsOpen((v) => !v)} />;
+}`,
+          },
+        ],
+        codeExamples: [
+          {
+            filename: 'vite.config.ts (React Compiler 導入例)',
+            language: 'ts',
+            caption: 'Vite で React Compiler (babel-plugin-react-compiler) を有効化する設定イメージ',
+            code: `import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [
+    react({
+      babel: {
+        // React Compiler を有効化すると、ルール準拠コンポーネントが自動メモ化される
+        plugins: ['babel-plugin-react-compiler'],
+      },
+    }),
+  ],
+});`,
+          },
+        ],
+        bestPractices: [
+          'まず「コンポーネント内のネスト定義」「不安定な key」「useEffect での派生状態同期」「巨大リストの非仮想化」「直列 await」といった設計上のボトルネックを無くすことが最優先です。',
+          'React Compiler の自動最適化を最大限に活かすため、レンダリング中の Props / State の直接ミューテーションなど「React のルール（Rules of React）」違反を避けましょう（eslint-plugin-react-hooks で自動検査できます）。',
+          '闇雲にすべての関数へ useCallback / useMemo を書くのではなく、React DevTools の Profiler で実際に遅い箇所を計測してから対処するのが実務の鉄則です。',
+        ],
+        tryInEditorTitle: '悪い実装（内部コンポーネント定義）の再マウント体験',
+        tryInEditorCode: `import React, { useEffect, useState } from 'react';
+
+// ✅ 良い例: 親の外で定義したコンポーネント
+function GoodChildInput({ onMount }: { onMount: () => void }) {
+  const [text, setText] = useState('');
+  useEffect(() => {
+    onMount();
+  }, []);
+
+  return (
+    <input
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      placeholder="入力して親カウントを増やしてください"
+      className="w-full px-3 py-2 text-sm border border-emerald-300 rounded-md bg-white"
+    />
+  );
+}
+
+export default function App() {
+  const [parentCount, setParentCount] = useState(0);
+  const [badMounts, setBadMounts] = useState(0);
+  const [goodMounts, setGoodMounts] = useState(0);
+
+  // ❌ 悪い例: 親コンポーネントの中で子コンポーネントを定義してしまう
+  function BadChildInput() {
+    const [text, setText] = useState('');
+    useEffect(() => {
+      setBadMounts((c) => c + 1);
+    }, []);
+
+    return (
+      <input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="入力して親カウントを増やすと消えます"
+        className="w-full px-3 py-2 text-sm border border-rose-300 rounded-md bg-white"
+      />
+    );
+  }
+
+  return (
+    <div className="p-5 max-w-lg mx-auto space-y-5">
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-bold text-slate-900">再マウントの体感比較</h2>
+        <button
+          onClick={() => setParentCount((c) => c + 1)}
+          className="px-4 py-2 text-xs font-semibold bg-sky-700 text-white rounded-lg hover:bg-sky-800"
+        >
+          親を再レンダリング ({parentCount})
+        </button>
+      </div>
+
+      <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/50 space-y-2">
+        <div className="flex justify-between text-xs">
+          <span className="font-bold text-rose-800">悪い例: 親の内部で定義</span>
+          <span className="font-mono text-rose-700">マウント回数: {badMounts}回</span>
+        </div>
+        <BadChildInput />
+        <p className="text-xs text-rose-700">
+          親ボタンを押すたびに DOM が作り直され、入力文字が消えてマウント回数が増えます。
+        </p>
+      </div>
+
+      <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2">
+        <div className="flex justify-between text-xs">
+          <span className="font-bold text-emerald-800">良い例: 親の外で定義</span>
+          <span className="font-mono text-emerald-700">マウント回数: {goodMounts}回</span>
+        </div>
+        <GoodChildInput onMount={() => setGoodMounts((c) => c + 1)} />
+        <p className="text-xs text-emerald-800">
+          親が何度再レンダリングしても初回1回しかマウントされず、入力内容が保持されます。
+        </p>
+      </div>
+    </div>
+  );
+}`,
+        quiz: {
+          id: 'quiz-react-perf',
+          question:
+            'React Compiler を導入した最新環境でも「自動最適化では解決できず、依然として深刻なパフォーマンス劣化やバグを引き起こす」悪い実装はどれですか？',
+          options: [
+            'Props にインラインのアロー関数 onClick={() => handleSelect(id)} を渡す',
+            '親コンポーネントの関数本体の中で子コンポーネント関数を定義して描画する',
+            'レンダリング中に items.filter(...) を useMemo で囲わずに書く',
+            'Props にインラインのオブジェクト style={{ padding: 8 }} を渡す',
+          ],
+          correctIndex: 1,
+          explanation:
+            'インライン関数・インラインオブジェクト・派生計算のメモ化は React Compiler が自動最適化してくれますが、コンポーネント内で別コンポーネントを定義すると毎回アンマウント＆DOM再生成が起きるため現在でも必ず避けるべきアンチパターンです。',
+        },
+      },
     ],
   },
   {
@@ -1140,6 +1534,407 @@ export default function App() {
           correctIndex: 1,
           explanation:
             'Omit<T, K> は型 T から指定したプロパティ K を取り除いた新しいオブジェクト型を生成します。',
+        },
+      },
+      {
+        id: 'general-programming-antipatterns',
+        moduleId: 'typescript',
+        orderLabel: '3.4',
+        title: '言語を問わず避けるべきプログラミング全般のアンチパターンと解消法',
+        summary:
+          '異なるスコープでの変数名重複（シャドーイング）、マジックナンバー、深いネスト、引数の破壊的変更、例外の握りつぶしなど、特定言語に限らずバグと保守性低下を招く典型的な悪い書き方と具体的な解消手順を学びます。',
+        level: '中級',
+        estimatedMinutes: 25,
+        concepts: [
+          {
+            heading: 'なぜ「言語共通のアンチパターン」を学ぶべきか',
+            body: '構文エラーや型エラーはコンパイラが教えてくれますが、「動くけれど読みにくく、将来の改修でバグを生むコード」はコンパイラを通過してしまいます。React や TypeScript に限らず、Python・Java・Go・C# などあらゆる言語で共通する悪い書き方とその解消パターンを押さえることで、コード品質が一段上がります。',
+            points: [
+              'スコープ違いの同名変数（変数シャドーイング）は、人間の認知負荷を高め誤参照バグの温床になる',
+              'マジックナンバーや否定形フラグ、深い入れ子構造は仕様変更時の見落としを誘発する',
+              '引数の直接書き換え（暗黙の副作用）や例外の握りつぶしは、原因追跡が最も困難な障害を生む',
+            ],
+          },
+          {
+            heading: 'コンパイラだけでは防げない問題をツールと設計で防ぐ',
+            body: 'TypeScript などのコンパイラは型整合性は検証しますが、変数シャドーイングや空の catch ブロック、巨大関数の多くは仕様上「正当な構文」としてエラーになりません。ESLint などのリンタールールとレビュー観点（命名・早期リターン・純粋関数化）を組み合わせて防ぐのが実務の定石です。',
+          },
+        ],
+        comparisonMeta: {
+          heading: 'プログラミング全般のアンチパターンと具体的な解消法',
+          subtitle:
+            '言語を問わず現場で頻出する7つのアンチパターンについて、原因・解消手順・Before/After コード・ツール検知の可否を整理しています。',
+          noteTitle: 'コンパイラ・リンターでの検知と運用のポイント',
+          filterMode: 'general',
+        },
+        performanceCases: [
+          {
+            id: 'gp-variable-shadowing',
+            title: '異なるスコープで同じ変数名を使い回す（変数シャドーイング）',
+            status: 'naming-scope',
+            statusLabel: '命名・スコープ · バグ誘発度 高',
+            impactSummary: '外側の変数が内側から隠され、意図しないスコープの値を参照・更新してしまう',
+            whySlow:
+              '外側の関数スコープに user や data があるのに、内側のコールバック（map / filter / if / catch）でも同じ変数名 user や data を再宣言する書き方を「変数シャドーイング（Variable Shadowing）」と呼びます。内側では外側の変数が完全に隠れるため、コードを少し移動しただけで参照先がすり替わる深刻なバグが起きます。',
+            resolutionSteps: [
+              '外側と内側で役割の違いが分かる具体的な名前にリネームする（例: user → loginUser / memberUser、data → rawResponse / parsedItems）',
+              'コールバックやループ変数に data・item・value のような汎用的すぎる名前を重ねて使わない',
+              'ESLint の @typescript-eslint/no-shadow ルールを error にして、シャドーイングを書いた瞬間にエディタ上で警告させる',
+            ],
+            compilerNote:
+              'JavaScript / TypeScript・Java・C#・Rust など多くの言語では、異なるスコープでの同名変数は構文仕様上「合法」のためコンパイラエラーになりません。人間の目だけに頼らず、必ずリンター（no-shadow）で機械的に禁止しましょう。',
+            badCode: `// ❌ 悪い例: 外側と内側で同じ名前 user / total を使い回している
+function findTeamMember(user: User, members: User[]) {
+  const result = members.find((user) => {
+    // ここで比較している user は両方とも内側の仮引数になってしまい常に true！
+    return user.id === user.id;
+  });
+
+  if (result) {
+    const user = result.name; // さらに別型(string)で上書き宣言
+    console.log(user);
+  }
+  return result;
+}`,
+            goodCode: `// ✅ 解消例: スコープごとの役割が明確な別名を付ける
+function findTeamMember(targetUser: User, members: User[]) {
+  const matchedMember = members.find(
+    (member) => member.id === targetUser.id
+  );
+
+  if (matchedMember) {
+    const memberName = matchedMember.name;
+    console.log(memberName);
+  }
+  return matchedMember;
+}`,
+          },
+          {
+            id: 'gp-magic-numbers',
+            title: '意味の説明がない直書きの数値・文字列（マジックナンバー）',
+            status: 'naming-scope',
+            statusLabel: '命名・スコープ · 保守性低下',
+            impactSummary: '数値の業務上の意味が分からず、仕様変更時の修正漏れや条件ミスが発生する',
+            whySlow:
+              'status === 2 や price * 1.1、timeout = 86400000 のように、文脈を知らない人が見て意味を推測できないリテラルをコード中に散在させると、数ヶ月後の自分やチームメンバーが安全に変更できなくなります。',
+            resolutionSteps: [
+              '意味のある名前付き定数（UPPER_SNAKE_CASE など）として定義し、単位や意図を含める（例: SESSION_TIMEOUT_MS = 24 * 60 * 60 * 1000）',
+              '状態コードは数値のまま扱わず、as const オブジェクトや文字列ユニオン型（"draft" | "published" | "archived"）で表現する',
+              '同じルール（税率・上限件数など）は1箇所の定数ファイルへ集約し、全箇所から参照する',
+            ],
+            compilerNote:
+              'コンパイラは「1.1 が消費税なのか手数料なのか」を判断できません。文字列ユニオン型や定数オブジェクトに置き換えることで、初めて TypeScript の型チェックによるタイポ防止や網羅性チェックが効くようになります。',
+            badCode: `// ❌ 悪い例: 2 や 1.1、5000 が何を意味するか不明
+function calcOrderTotal(price: number, status: number): number {
+  if (status === 2) return 0;
+  const taxed = price * 1.1;
+  return taxed < 5000 ? taxed + 550 : taxed;
+}`,
+            goodCode: `// ✅ 解消例: 名前付き定数とユニオン型で業務ルールを明文化
+type OrderStatus = 'active' | 'cancelled';
+
+const TAX_RATE = 1.1;
+const FREE_SHIPPING_THRESHOLD_YEN = 5000;
+const SHIPPING_FEE_YEN = 550;
+
+function calcOrderTotal(priceYen: number, status: OrderStatus): number {
+  if (status === 'cancelled') return 0;
+  const taxedPrice = Math.round(priceYen * TAX_RATE);
+  return taxedPrice < FREE_SHIPPING_THRESHOLD_YEN
+    ? taxedPrice + SHIPPING_FEE_YEN
+    : taxedPrice;
+}`,
+          },
+          {
+            id: 'gp-poor-naming-negative-bool',
+            title: '意図が伝わらない省略名・否定形の真偽値フラグ',
+            status: 'naming-scope',
+            statusLabel: '命名・スコープ · 誤読バグ',
+            impactSummary: '!isNotDisabled のような二重否定が生まれ、条件判定を逆にしてしまう',
+            whySlow:
+              'a / tmp / data2 / flag のような名前は中身を推測するために前後のコードを読む必要があり、isNotHidden や disableCache = false のような否定形フラグは if (!isNotHidden) の二重否定を引き起こしてバグを量産します。',
+            resolutionSteps: [
+              '真偽値は必ず肯定形（isVisible, hasAccess, canEdit, shouldRetry）で命名する',
+              'data2・info・temp のような曖昧な名詞を避け、何を保持しているか（filteredCourses, submittedProfile）をそのまま書く',
+              '配列は複数形（users）、単一要素は単数形（user）に統一する',
+            ],
+            compilerNote:
+              '命名の分かりやすさはコンパイラでは検証できません。コードレビューで「否定形の boolean がないか」「型を見なくても変数名だけで中身が想像できるか」を確認しましょう。',
+            badCode: `// ❌ 悪い例: 意味のない名前と否定形フラグによる二重否定
+const flg = false;
+const isNotAvailable = !stock;
+
+if (!isNotAvailable && !flg) {
+  submit(d);
+}`,
+            goodCode: `// ✅ 解消例: 肯定形の真偽値と具体的な名詞で直感的に読めるようにする
+const isSubmitting = false;
+const isInStock = stockCount > 0;
+
+if (isInStock && !isSubmitting) {
+  submitOrder(orderPayload);
+}`,
+          },
+          {
+            id: 'gp-deep-nesting',
+            title: '条件分岐の深いネスト（アローコード / 入れ子地獄）',
+            status: 'structure-sideeffect',
+            statusLabel: '構造・副作用・例外 · 可読性低下',
+            impactSummary: 'どの else がどの if に対応するか追えず、条件漏れや改修ミスが起きる',
+            whySlow:
+              '正常系の処理を if の内側にどんどん押し込むと、インデントが右へ突き出す「矢印型（アローコード）」になり、複数の前提条件を頭の中で同時に記憶しながら読む羽目になります。',
+            resolutionSteps: [
+              '異常系・前提条件を満たさないケースを関数の先頭で弾く「早期リターン（ガード節）」に書き換える',
+              '複雑な条件式は意味のある名前の変数や判定関数（const canCheckout = ...）に切り出す',
+              'ネストが 3 段を超えそうになったら、内側の処理を独立した小さな関数へ分割する',
+            ],
+            compilerNote:
+              'ESLint の max-depth ルールでネストの深さ上限（例: 3段まで）を設定できます。また TypeScript は早期リターン後の変数を自動で絞り込み（Narrowing）してくれるため、型安全性とも非常に相性が良いです。',
+            badCode: `// ❌ 悪い例: 正常系が深いネストの奥に埋もれている
+function publishArticle(user: User | null, article: Article | null) {
+  if (user) {
+    if (user.role === 'editor') {
+      if (article) {
+        if (article.title.trim().length > 0) {
+          return saveAndPublish(article);
+        } else {
+          return 'タイトルが空です';
+        }
+      }
+    } else {
+      return '権限がありません';
+    }
+  }
+  return 'ログインが必要です';
+}`,
+            goodCode: `// ✅ 解消例: 早期リターン（ガード節）でフラットな構造にする
+function publishArticle(user: User | null, article: Article | null) {
+  if (!user) return 'ログインが必要です';
+  if (user.role !== 'editor') return '権限がありません';
+  if (!article) return '記事が見つかりません';
+  if (!article.title.trim()) return 'タイトルが空です';
+
+  return saveAndPublish(article);
+}`,
+          },
+          {
+            id: 'gp-hidden-mutation',
+            title: '引数のオブジェクト・配列を関数内で直接書き換える（暗黙の副作用）',
+            status: 'structure-sideeffect',
+            statusLabel: '構造・副作用・例外 · 追跡困難バグ',
+            impactSummary: '呼び出し元のデータが予期せず破壊され、別画面やReact再描画に原因不明の不具合が出る',
+            whySlow:
+              '「並び替えた配列を返すだけ」に見える関数の中で items.sort() や user.score = 0 を実行すると、呼び出し元が保持している元の配列・オブジェクトまで書き換わってしまいます。特に JavaScript の sort() / reverse() / splice() は破壊的メソッドのため定番の落とし穴です。',
+            resolutionSteps: [
+              '関数の引数には TypeScript の readonly（readonly Item[] や Readonly<User>）を付けて破壊的操作をコンパイルエラーにする',
+              '配列を並び替えるときは [...items].sort(...) または非破壊の items.toSorted(...) を使う',
+              'オブジェクトを更新するときは元のオブジェクトを変更せず、スプレッド構文 { ...user, score: nextScore } で新しいオブジェクトを返す',
+            ],
+            compilerNote:
+              'TypeScript で引数型に readonly 修飾子（readonly Item[]）を付けておけば、関数内で .sort() や .push() を呼んだ瞬間にコンパイラが型エラーで防いでくれます。',
+            badCode: `// ❌ 悪い例: 引数 scores を破壊的に並び替えている（呼び出し元の配列も変わる）
+function getTopThree(scores: number[]): number[] {
+  scores.sort((a, b) => b - a);
+  return scores.slice(0, 3);
+}`,
+            goodCode: `// ✅ 解消例: readonly で保護し、元の配列を変更せず新しい配列を返す
+function getTopThree(scores: readonly number[]): number[] {
+  return [...scores].sort((a, b) => b - a).slice(0, 3);
+}`,
+          },
+          {
+            id: 'gp-swallowed-exception',
+            title: '例外の握りつぶし（空の catch ブロック）',
+            status: 'structure-sideeffect',
+            statusLabel: '構造・副作用・例外 · 障害隠蔽',
+            impactSummary: 'エラーが起きているのに黙って続行し、データ破損や原因不明の不具合になる',
+            whySlow:
+              'try { ... } catch (e) {} のように例外を何もせず無視すると、API 失敗・JSON パースエラー・ストレージ容量超過などが起きてもログに一切残らず、本番障害の調査に何倍もの時間がかかります。',
+            resolutionSteps: [
+              'catch ブロックでは「原因ログの記録」「ユーザーへのエラー表示」「安全なフォールバック返却（意図をコメント明記）」のいずれかを必ず行う',
+              '復旧できないエラーは無理に握りつぶさず、文脈情報を添えて上位へ再スロー（throw new Error(..., { cause: err })）する',
+              'ESLint の no-empty ルールを有効にし、空の catch ブロックを禁止する',
+            ],
+            compilerNote:
+              'TypeScript / JavaScript では空の catch ブロックはコンパイルエラーになりません。ESLint の no-empty ルールやコードレビューで確実に排除しましょう。',
+            badCode: `// ❌ 悪い例: 失敗しても何事もなかったように黙って処理を終える
+async function saveProfile(payload: Profile) {
+  try {
+    await fetch('/api/profile', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  } catch (e) {
+    // 何もしない（障害に気づけない）
+  }
+}`,
+            goodCode: `// ✅ 解消例: ステータス確認・ログ記録・呼び出し元へのエラー通知を行う
+async function saveProfile(payload: Profile): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch('/api/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(\`保存に失敗しました (HTTP \${res.status})\`);
+    }
+    return { ok: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : '通信エラーが発生しました';
+    console.error('saveProfile failed:', err);
+    return { ok: false, error: message };
+  }
+}`,
+          },
+          {
+            id: 'gp-god-function-dry',
+            title: '責務過多な巨大関数（神関数）とコピペ重複（DRY 違反）',
+            status: 'structure-sideeffect',
+            statusLabel: '構造・副作用・例外 · 変更困難',
+            impactSummary: '1箇所の仕様変更で複数箇所を修正する羽目になり、テストも書けなくなる',
+            whySlow:
+              '入力検証・金額計算・API通信・エラー整形・画面表示を1つの長大な関数に詰め込んだり、同じ計算ロジックを複数ファイルへコピペすると、変更時の修正漏れとバグ混入率が急増します。',
+            resolutionSteps: [
+              '「入力の検証」「データ変換・計算」「通信・保存」のように、1関数1責務（単一責任の原則）で小さく分割する',
+              '2〜3箇所以上で同じビジネスルール（例: 税込計算や日付フォーマット）が出てきたら、共通の純粋関数へ抽出して単体テストを書く',
+              '無理な早期抽象化は避け、「意味が同じルール」だけを共通化する（見た目が似ているだけの別ルールは混ぜない）',
+            ],
+            compilerNote:
+              '関数の長さや責務の混在はコンパイラでは検知できません。関数名が「〜して〜して〜する」と長くならずに一言で表せるかを分割の目安にしましょう。',
+            badCode: `// ❌ 悪い例: 検証・計算・送信が1関数に混在し、別画面にも同じ税込計算をコピペ
+async function handleCheckout(items: CartItem[], email: string) {
+  if (!email.includes('@')) throw new Error('メール不正');
+  let sum = 0;
+  for (const i of items) { sum += Math.round(i.price * 1.1) * i.qty; }
+  const res = await fetch('/api/orders', { method: 'POST', body: JSON.stringify({ email, sum }) });
+  return res.json();
+}`,
+            goodCode: `// ✅ 解消例: 責務ごとに純粋関数と通信関数を分離して再利用・テスト可能にする
+function validateEmail(email: string): boolean {
+  return email.trim().includes('@');
+}
+
+function calcTaxIncludedTotal(items: readonly CartItem[]): number {
+  return items.reduce((sum, item) => sum + Math.round(item.price * 1.1) * item.qty, 0);
+}
+
+async function handleCheckout(items: readonly CartItem[], email: string) {
+  if (!validateEmail(email)) throw new Error('有効なメールアドレスを入力してください');
+  const total = calcTaxIncludedTotal(items);
+  return postOrder({ email, total });
+}`,
+          },
+        ],
+        codeExamples: [
+          {
+            filename: 'eslint.config.js (アンチパターン自動検知ルール例)',
+            language: 'ts',
+            caption: '変数シャドーイングや空 catch、深すぎるネストを自動検出する ESLint ルール例',
+            code: `export default [
+  {
+    rules: {
+      // 異なるスコープでの変数名重複（シャドーイング）を禁止
+      'no-shadow': 'off',
+      '@typescript-eslint/no-shadow': 'error',
+      // 空の catch ブロックによる例外握りつぶしを禁止
+      'no-empty': ['error', { allowEmptyCatch: false }],
+      // ネストの深さを3段までに制限
+      'max-depth': ['warn', 3],
+      // 再代入しない変数は const を強制
+      'prefer-const': 'error',
+    },
+  },
+];`,
+          },
+        ],
+        bestPractices: [
+          '「変数シャドーイング禁止（no-shadow）」「空 catch 禁止」「readonly によるミューテーション防止」は、気合いに頼らず ESLint と TypeScript の型設定で仕組み化しましょう。',
+          'コードを書いた直後に「変数名だけでスコープと役割が区別できるか」「早期リターンでインデントを浅くできないか」の 2 点を見直すだけで、読みやすさと安全性が大きく向上します。',
+        ],
+        tryInEditorTitle: '変数シャドーイングのバグ再現と解消デモ',
+        tryInEditorCode: `import React, { useState } from 'react';
+
+interface Member {
+  id: number;
+  name: string;
+}
+
+const MEMBERS: Member[] = [
+  { id: 1, name: '佐藤（管理者）' },
+  { id: 2, name: '鈴木（開発）' },
+  { id: 3, name: '高橋（デザイン）' },
+];
+
+// ❌ 悪い例: 内側の仮引数も同じ名前 member にしてシャドーイングが発生
+function findWithShadowingBug(member: Member, list: Member[]): Member | undefined {
+  // 内側の member が外側の member を隠してしまい、
+  // member.id === member.id が常に true になって必ず先頭要素が返る！
+  return list.find((member) => member.id === member.id);
+}
+
+// ✅ 解消例: 役割が明確な別の変数名（targetMember / candidate）を付ける
+function findSafely(targetMember: Member, list: Member[]): Member | undefined {
+  return list.find((candidate) => candidate.id === targetMember.id);
+}
+
+export default function App() {
+  const [selectedId, setSelectedId] = useState<number>(3);
+  const target = MEMBERS.find((m) => m.id === selectedId) ?? MEMBERS[0];
+
+  const badResult = findWithShadowingBug(target, MEMBERS);
+  const goodResult = findSafely(target, MEMBERS);
+
+  return (
+    <div className="p-5 max-w-lg mx-auto space-y-4">
+      <h2 className="text-base font-bold text-slate-900">変数シャドーイングのバグ体験</h2>
+      <div className="flex flex-wrap gap-2">
+        {MEMBERS.map((m) => (
+          <button
+            key={m.id}
+            onClick={() => setSelectedId(m.id)}
+            className={\`px-3 py-1.5 text-xs font-medium rounded-lg border \${
+              selectedId === m.id
+                ? 'border-sky-600 bg-sky-50 text-sky-900'
+                : 'border-slate-200 bg-white text-slate-700'
+            }\`}
+          >
+            検索対象: {m.name}
+          </button>
+        ))}
+      </div>
+
+      <div className="p-4 border border-rose-200 rounded-xl bg-rose-50/60 space-y-1">
+        <div className="text-xs font-bold text-rose-800">悪い例（同名変数シャドーイング）の結果</div>
+        <div className="text-sm font-semibold text-rose-950">{badResult?.name}</div>
+        <p className="text-xs text-rose-700">
+          誰を選んでも外側の引数が隠され、常に先頭の「佐藤」が返ってしまいます。
+        </p>
+      </div>
+
+      <div className="p-4 border border-emerald-200 rounded-xl bg-emerald-50/60 space-y-1">
+        <div className="text-xs font-bold text-emerald-800">解消例（明確に別名を付けた場合）の結果</div>
+        <div className="text-sm font-semibold text-emerald-950">{goodResult?.name}</div>
+        <p className="text-xs text-emerald-800">
+          targetMember と candidate を明確に分けたため、正しく選択対象を取得できます。
+        </p>
+      </div>
+    </div>
+  );
+}`,
+        quiz: {
+          id: 'quiz-general-antipatterns',
+          question:
+            '外側のスコープにある変数と同名の変数を内側のブロックやコールバック引数で再宣言してしまい、外側の変数が参照できなくなるアンチパターンを何と呼びますか？また主な対策として正しいものはどれですか？',
+          options: [
+            '変数シャドーイングと呼び、役割が分かる別名を付けつつ ESLint の no-shadow で自動検知する',
+            'ホイスティングと呼び、すべて var で宣言すれば解消する',
+            'メモ化と呼び、React Compiler を導入すれば自動で別名へ変換される',
+            'ポリモーフィズムと呼び、同じ変数名を使い回すほどメモリ効率が上がる',
+          ],
+          correctIndex: 0,
+          explanation:
+            '異なるスコープでの変数名重複は「変数シャドーイング」と呼ばれ、コンパイラは構文エラーにしません。役割に応じた具体的な命名と ESLint の no-shadow / @typescript-eslint/no-shadow ルールで確実に防ぐのがベストプラクティスです。',
         },
       },
     ],

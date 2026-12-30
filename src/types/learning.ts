@@ -29,6 +29,26 @@ export interface LessonQuiz {
   explanation: string;
 }
 
+export interface PerformanceAntiPattern {
+  id: string;
+  title: string;
+  status: 'still-bad' | 'compiler-optimized' | 'naming-scope' | 'structure-sideeffect';
+  statusLabel: string;
+  impactSummary: string;
+  whySlow: string;
+  resolutionSteps?: string[];
+  compilerNote: string;
+  badCode: string;
+  goodCode: string;
+}
+
+export interface ComparisonPanelMeta {
+  heading: string;
+  subtitle: string;
+  noteTitle: string;
+  filterMode: 'performance' | 'general';
+}
+
 export interface CurriculumSection {
   id: string;
   moduleId: ModuleId;
@@ -42,6 +62,8 @@ export interface CurriculumSection {
     body: string;
     points?: string[];
   }[];
+  performanceCases?: PerformanceAntiPattern[];
+  comparisonMeta?: ComparisonPanelMeta;
   codeExamples: CodeBlockExample[];
   bestPractices: string[];
   tryInEditorCode: string;

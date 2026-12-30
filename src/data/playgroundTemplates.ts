@@ -410,4 +410,82 @@ export default function App() {
   );
 }`,
   },
+  {
+    id: 'perf-antipattern-demo',
+    title: '重い悪い例 vs 良い例の検証',
+    category: 'パフォーマンス実践',
+    description: '親コンポーネント内での子定義による毎回再マウントと、トップレベル定義の違いをリアルタイムに検証できます。',
+    code: `import React, { useEffect, useState } from 'react';
+
+// ✅ 良い例: 親の外（トップレベル）で定義する
+function StableChild({ onMount }: { onMount: () => void }) {
+  const [note, setNote] = useState('');
+  useEffect(() => {
+    onMount();
+  }, []);
+
+  return (
+    <input
+      value={note}
+      onChange={(e) => setNote(e.target.value)}
+      placeholder="ここに入力しても親更新で消えません"
+      className="w-full px-3 py-2 text-sm border border-emerald-300 rounded-lg bg-white"
+    />
+  );
+}
+
+export default function App() {
+  const [ticks, setTicks] = useState(0);
+  const [badMountCount, setBadMountCount] = useState(0);
+  const [goodMountCount, setGoodMountCount] = useState(0);
+
+  // ❌ 悪い例: 親のレンダリング関数内で子コンポーネントを定義
+  function UnstableChild() {
+    const [note, setNote] = useState('');
+    useEffect(() => {
+      setBadMountCount((n) => n + 1);
+      console.warn('悪い例の子コンポーネントが再マウントされました');
+    }, []);
+
+    return (
+      <input
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        placeholder="入力して親更新ボタンを押すと消えます"
+        className="w-full px-3 py-2 text-sm border border-rose-300 rounded-lg bg-white"
+      />
+    );
+  }
+
+  return (
+    <div className="p-5 max-w-lg mx-auto space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-bold text-slate-900">アンチパターン検証デモ</h2>
+        <button
+          onClick={() => setTicks((t) => t + 1)}
+          className="px-4 py-2 text-xs font-semibold bg-sky-700 text-white rounded-lg hover:bg-sky-800"
+        >
+          親 State を更新 ({ticks})
+        </button>
+      </div>
+
+      <div className="p-4 border border-rose-200 rounded-xl bg-rose-50/60 space-y-2">
+        <div className="flex justify-between text-xs">
+          <span className="font-bold text-rose-800">悪い例（親の中で定義）</span>
+          <span className="font-mono text-rose-700">マウント回数: {badMountCount}</span>
+        </div>
+        <UnstableChild />
+      </div>
+
+      <div className="p-4 border border-emerald-200 rounded-xl bg-emerald-50/60 space-y-2">
+        <div className="flex justify-between text-xs">
+          <span className="font-bold text-emerald-800">良い例（親の外で定義）</span>
+          <span className="font-mono text-emerald-700">マウント回数: {goodMountCount}</span>
+        </div>
+        <StableChild onMount={() => setGoodMountCount((n) => n + 1)} />
+      </div>
+    </div>
+  );
+}`,
+  },
 ];

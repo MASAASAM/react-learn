@@ -7,8 +7,10 @@ import {
   Terminal,
 } from 'lucide-react';
 import type {
+  ComparisonPanelMeta,
   CurriculumModule,
   LearningProgressState,
+  PerformanceAntiPattern,
 } from '../types/learning';
 import { CodeBlock } from './CodeBlock';
 
@@ -153,6 +155,186 @@ function SetupCommandBuilder() {
         />
       </div>
     </div>
+  );
+}
+
+function PerformanceComparisonPanel({
+  cases,
+  meta,
+}: {
+  cases: PerformanceAntiPattern[];
+  meta?: ComparisonPanelMeta;
+}) {
+  const mode = meta?.filterMode ?? 'performance';
+  const [filter, setFilter] = useState<string>('all');
+
+  const filterTabs =
+    mode === 'general'
+      ? [
+          {
+            id: 'all',
+            label: `すべて (${cases.length})`,
+          },
+          {
+            id: 'naming-scope',
+            label: `命名・スコープ (${cases.filter((c) => c.status === 'naming-scope').length})`,
+          },
+          {
+            id: 'structure-sideeffect',
+            label: `構造・副作用・例外 (${cases.filter((c) => c.status === 'structure-sideeffect').length})`,
+          },
+        ]
+      : [
+          {
+            id: 'all',
+            label: `すべて (${cases.length})`,
+          },
+          {
+            id: 'still-bad',
+            label: `現在もNG (${cases.filter((c) => c.status === 'still-bad').length})`,
+          },
+          {
+            id: 'compiler-optimized',
+            label: `コンパイラ最適化 (${cases.filter((c) => c.status === 'compiler-optimized').length})`,
+          },
+        ];
+
+  const stillBadCount = cases.filter((c) => c.status === 'still-bad').length;
+  const optimizedCount = cases.filter((c) => c.status === 'compiler-optimized').length;
+
+  const heading =
+    meta?.heading ?? '処理が重くなる悪い実装例とコンパイラ最適化の対比';
+  const subtitle =
+    meta?.subtitle ??
+    `今も必ず避けるべき設計アンチパターン（${stillBadCount}件）と、以前はNGだったが React Compiler で自動最適化されるようになった例（${optimizedCount}件）を整理しています。`;
+  const noteTitle = meta?.noteTitle ?? 'コンパイラ最適化の現在と注意点';
+
+  const visibleCases = cases.filter((c) =>
+    filter === 'all' ? true : c.status === filter
+  );
+
+  return (
+    <section className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-bold text-slate-950">{heading}</h2>
+          <p className="text-xs sm:text-sm text-slate-600 mt-1">{subtitle}</p>
+        </div>
+
+        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start sm:self-end">
+          {filterTabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                filter === tab.id
+                  ? 'bg-white text-slate-950 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-950'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-5">
+        {visibleCases.map((item, idx) => {
+          const isCompilerOptimized = item.status === 'compiler-optimized';
+
+          return (
+            <div
+              key={item.id}
+              className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5"
+            >
+              <div className="space-y-1.5 pb-4 border-b border-slate-100">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                  <span className="font-mono text-slate-400">
+                    Case {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <span aria-hidden="true" className="text-slate-300">·</span>
+                  <span
+                    className={`font-semibold ${
+                      isCompilerOptimized ? 'text-sky-800' : 'text-rose-700'
+                    }`}
+                  >
+                    {item.statusLabel}
+                  </span>
+                </div>
+
+                <h3 className="text-base sm:text-lg font-bold text-slate-950">
+                  {item.title}
+                </h3>
+                <p className="text-xs sm:text-sm font-medium text-slate-700">
+                  影響: {item.impactSummary}
+                </p>
+              </div>
+
+              <div className="space-y-3 text-sm leading-relaxed text-slate-700">
+                <p>{item.whySlow}</p>
+
+                {item.resolutionSteps && item.resolutionSteps.length > 0 && (
+                  <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/60 space-y-2">
+                    <div className="text-xs sm:text-sm font-bold text-emerald-950">
+                      具体的な解消方法
+                    </div>
+                    <ul className="space-y-1.5">
+                      {item.resolutionSteps.map((step) => (
+                        <li
+                          key={step}
+                          className="text-xs sm:text-sm text-emerald-950/90 leading-relaxed pl-4 relative before:content-[''] before:absolute before:left-0 before:top-2 before:w-1.5 before:h-1.5 before:rounded-full before:bg-emerald-600"
+                        >
+                          {step}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div
+                  className={`p-4 rounded-xl border text-xs sm:text-sm leading-relaxed ${
+                    isCompilerOptimized
+                      ? 'bg-sky-50/70 border-sky-200 text-slate-800'
+                      : 'bg-slate-50 border-slate-200 text-slate-800'
+                  }`}
+                >
+                  <div
+                    className={`font-bold mb-1 ${
+                      isCompilerOptimized ? 'text-sky-900' : 'text-slate-900'
+                    }`}
+                  >
+                    {noteTitle}
+                  </div>
+                  <p>{item.compilerNote}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                <CodeBlock
+                  filename={
+                    isCompilerOptimized
+                      ? '以前避けられていた記述例'
+                      : '悪い実装例（Before）'
+                  }
+                  language="tsx"
+                  code={item.badCode}
+                />
+                <CodeBlock
+                  filename={
+                    isCompilerOptimized
+                      ? '現在の推奨記述（React Compiler 対応）'
+                      : '解消した実装例（After）'
+                  }
+                  language="tsx"
+                  code={item.goodCode}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -345,6 +527,15 @@ export function CurriculumView({
               </section>
             ))}
           </div>
+
+          {/* Performance & General Programming Anti-Patterns Matrix */}
+          {section.performanceCases && section.performanceCases.length > 0 && (
+            <PerformanceComparisonPanel
+              key={section.id}
+              cases={section.performanceCases}
+              meta={section.comparisonMeta}
+            />
+          )}
 
           {/* Code Examples */}
           <section className="space-y-4">
