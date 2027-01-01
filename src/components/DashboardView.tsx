@@ -79,7 +79,7 @@ export function DashboardView({
         <div className="lg:col-span-7 flex flex-col justify-between bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
           <div className="space-y-4">
             <div className="text-xs font-medium text-slate-500 flex flex-wrap items-center gap-2">
-              <span>React 19 · TypeScript 実践カリキュラム</span>
+              <span>React 19.3 · TypeScript 7 · Node.js 26 LTS 準拠</span>
               <span aria-hidden="true">·</span>
               <span>全{stats.totalSections}セクション</span>
               <span aria-hidden="true">·</span>
@@ -483,7 +483,7 @@ export function DashboardView({
               主要フレームワーク比較マトリクス
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Next.js・Vite・React Router v7・Astro・Expo の特徴とプロジェクト別のおすすめを比較します。
+              Next.js 16・Vite 8・React Router v8・Astro 7・Expo SDK 58 の特徴とプロジェクト別のおすすめを比較します。
             </p>
           </div>
           <button

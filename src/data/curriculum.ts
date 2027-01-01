@@ -7,7 +7,7 @@ export const CURRICULUM_MODULES: CurriculumModule[] = [
     title: '環境構築とインストール',
     shortTitle: '環境構築',
     description:
-      'Node.jsの導入からViteによるReact + TypeScriptプロジェクトの立ち上げ、VS Code・ESLint・tsconfig.jsonの実践設定までをステップごとに習得します。',
+      'Node.js 26 LTS の導入から Vite 8 による React + TypeScript プロジェクト作成、tsconfig.json / tsconfig.app.json / tsconfig.node.json の3ファイル構成と VS Code・Linter 設定までを習得します。',
     sections: [
       {
         id: 'setup-nodejs',
@@ -15,26 +15,27 @@ export const CURRICULUM_MODULES: CurriculumModule[] = [
         orderLabel: '1.1',
         title: 'Node.js・バージョン管理とパッケージマネージャ',
         summary:
-          'React開発の土台となるNode.jsのLTS版インストール方法と、npm / pnpm / yarn の違いを学びます。',
+          'React開発の土台となる最新の Node.js Active LTS（Node.js 26）の導入方法・リリーススケジュール、および npm / pnpm / yarn の違いを学びます。',
         level: '初級',
         estimatedMinutes: 10,
         concepts: [
           {
-            heading: 'なぜ Node.js が必要なのか',
-            body: 'React自体はブラウザで動くJavaScriptライブラリですが、JSXやTypeScriptの変換、開発サーバーの起動、npmパッケージの管理にはローカルのNode.jsランタイム（LTS推奨）を使用します。',
+            heading: 'なぜ Node.js が必要なのか・最新 LTS の選び方',
+            body: 'React自体はブラウザで動くJavaScriptライブラリですが、JSXやTypeScriptの変換、開発サーバーの起動、npmパッケージの管理にはローカルのNode.jsランタイムを使用します。新規プロジェクトでは最新の Active LTS を選ぶのが原則です。',
             points: [
-              '公式サイトまたは nvm / fnm で LTS（長期サポート版: Node 20 または 22）を導入する',
-              '複数プロジェクトを行き来する場合は fnm や nvm でバージョンを切り替えられるようにする',
-              'node -v と npm -v でバージョンが正しく表示されることを確認する',
+              '最新の Active LTS は Node.js 26（Lithium / 2026年10月〜2029年4月サポート・npm 11 同梱）です。新規開発では v26 LTS を導入しましょう',
+              'Node.js 24 は Maintenance LTS、Node.js 22 は 2027年4月末でサポート終了（EOL）予定です。Node.js 20 以前はすでに EOL のため利用を避けてください',
+              'Node.js 27 以降は年1回メジャーリリース（毎年4月安定版・10月 Active LTS 昇格、偶数/奇数の区別を廃止し全ラインが 30ヶ月 Active LTS / 計36ヶ月サポート）へ移行しています',
+              '複数プロジェクトを行き来する場合は fnm や nvm でバージョンを切り替えられるようにし、node -v / npm -v で確認します',
             ],
           },
           {
-            heading: 'npm / pnpm / yarn の選び方',
-            body: 'Node.jsを入れると標準で npm が付属します。学習初期は npm で十分ですが、実務では高速かつディスク効率の良い pnpm が広く採用されています。',
+            heading: 'npm / pnpm / yarn の選び方（Node.js 25+ の Corepack 変更点）',
+            body: 'Node.jsを入れると標準で npm（Node.js 26 では npm 11系）が付属します。実務では高速かつ省容量な pnpm も広く採用されていますが、Node.js 25 以降では Corepack が標準同梱されなくなった点に注意が必要です。',
             points: [
-              'npm: Node.js標準搭載。追加インストール不要で最も情報が豊富',
-              'pnpm: ハードリンクで依存パッケージを共有し、インストールが高速で省容量',
-              'yarn: モノレポ運用や既存のReactプロジェクトで広く使われている',
+              'npm: Node.js 標準搭載（v11系）。追加インストール不要で最も情報が豊富',
+              'pnpm: ハードリンクで依存パッケージを共有し高速・省容量。Node.js 26 では npm install -g pnpm（または単独インストーラ）で導入するのが推奨です',
+              'yarn: 既存プロジェクトやモノレポ運用で採用例あり。Corepack を使う場合は npm install -g corepack で別途導入します',
             ],
           },
         ],
@@ -42,19 +43,21 @@ export const CURRICULUM_MODULES: CurriculumModule[] = [
           {
             filename: 'terminal',
             language: 'bash',
-            caption: 'fnm を使った Node.js LTS の導入と確認（macOS / Windows 共通）',
-            code: `# 1. Node.js のバージョン確認
-node -v   # 例: v22.14.0
-npm -v    # 例: 10.9.2
+            caption: 'Node.js 26 Active LTS の確認と pnpm の導入手順（Node.js 25+ 対応）',
+            code: `# 1. Node.js (Active LTS) と npm のバージョン確認
+node -v   # 例: v26.15.1 (Active LTS / Lithium)
+npm -v    # 例: 11.x
 
-# 2. pnpm を使う場合（Node.js同梱の corepack を有効化）
-corepack enable
-corepack prepare pnpm@latest --activate
-pnpm -v`,
+# 2. pnpm を使う場合（Node.js 25+ では corepack が標準非同梱のため直接導入）
+npm install -g pnpm
+pnpm -v
+
+# （Corepack 経由で管理したい場合は別途インストール）
+# npm install -g corepack && corepack enable`,
           },
         ],
         bestPractices: [
-          'プロジェクトルートに .nvmrc または package.json の engines フィールドを用意するとチーム間でNodeバージョンを統一できます。',
+          'プロジェクトルートに .nvmrc（例: 26）や package.json の engines / packageManager フィールドを用意するとチーム間で環境を統一できます。',
           '1つのプロジェクト内で npm と pnpm を混在させず、ロックファイル（package-lock.json / pnpm-lock.yaml）を1種類に保ちましょう。',
         ],
         tryInEditorTitle: '環境チェックリストコンポーネント',
@@ -69,8 +72,8 @@ interface SetupItem {
 
 export default function App() {
   const [items, setItems] = useState<SetupItem[]>([
-    { id: 'node', name: 'Node.js LTS (v20以上)', command: 'node -v', checked: true },
-    { id: 'pkg', name: 'npm または pnpm', command: 'npm -v', checked: false },
+    { id: 'node', name: 'Node.js 26 Active LTS (最低 v24 LTS 以上)', command: 'node -v', checked: true },
+    { id: 'pkg', name: 'npm (v11系) または pnpm', command: 'npm -v', checked: false },
     { id: 'git', name: 'Git の導入', command: 'git --version', checked: false },
     { id: 'vscode', name: 'VS Code + ESLint 拡張機能', command: 'code -v', checked: false },
   ]);
@@ -121,38 +124,40 @@ export default function App() {
           question:
             'React の新規開発環境を構築する際、Node.js のバージョンとして推奨されるのはどれですか？',
           options: [
-            '最新の実験的ナイトリービルド',
-            'LTS（長期サポート）版',
+            '最新の実験的 Alpha / ナイトリービルド',
+            'Active LTS（長期サポート版：Node.js 26 LTS など）',
             'Node.js はブラウザアプリなので不要',
-            '必ず v14 以下のレガシー版',
+            'すでにサポート終了（EOL）した Node.js 20 以前',
           ],
           correctIndex: 1,
           explanation:
-            'LTS（Long Term Support）版はセキュリティ修正と安定性が保証されており、ViteやNext.jsなどの主要ツールもLTS版を基準にサポートしています。',
+            'Active LTS（現在は Node.js 26 LTS）は長期のセキュリティ修正と安定性が保証されており、Vite 8 や Next.js 16 などの主要ツールも現役 LTS を基準にサポートしています。',
         },
       },
       {
         id: 'setup-vite',
         moduleId: 'setup',
         orderLabel: '1.2',
-        title: 'Vite による React + TypeScript プロジェクト作成',
+        title: 'Vite 8 による React + TypeScript プロジェクト作成',
         summary:
-          '現代のReact SPA開発の標準ツール Vite を使って数秒でプロジェクトを作成し、生成されるファイル構造を理解します。',
+          '現代の React SPA 開発の標準ツール Vite 8（Rolldown ベース）でプロジェクトを作成し、3つの tsconfig ファイルを含む最新ディレクトリ構成を理解します。',
         level: '初級',
         estimatedMinutes: 15,
         concepts: [
           {
-            heading: 'create-react-app ではなく Vite を使う理由',
-            body: 'かつて使われていた Create React App (CRA) は現在非推奨です。Vite はネイティブ ES Modules と高速なバンドラを採用しており、開発サーバーの起動や保存時の反映（HMR）が瞬時に完了します。',
+            heading: 'create-react-app ではなく Vite 8 を使う理由',
+            body: 'かつて使われていた Create React App (CRA) は現在非推奨です。Vite 8 は Rust 製の次世代バンドラ Rolldown を採用しており、開発サーバーの起動・HMR・本番ビルドのすべてが高速に完了します。',
           },
           {
-            heading: '生成される主要ディレクトリの役割',
-            body: 'react-ts テンプレートで作成すると、最小限かつクリーンな構成が生成されます。',
+            heading: 'react-ts テンプレートで生成される主要ファイル',
+            body: 'Vite の react-ts テンプレートでは、ブラウザ実行コード（src/）と Node.js 実行コード（vite.config.ts）の型環境を分離するため、tsconfig が3ファイルに分かれています。',
             points: [
-              'index.html: アプリの入り口となるHTML。<div id="root"></div> にReactが描画される',
-              'src/main.tsx: createRoot で App コンポーネントをDOMにマウントするエントリーポイント',
-              'src/App.tsx: 画面のルートコンポーネント。ここから子コンポーネントを分割していく',
-              'vite.config.ts: プラグインやパスエイリアス(@/)、プロキシなどを設定するファイル',
+              'index.html: アプリの入り口となるHTML。<div id="root"></div> に React が描画される',
+              'src/main.tsx / src/App.tsx: createRoot でマウントするエントリーポイントとルートコンポーネント',
+              'tsconfig.json: Project References のルート定義のみを記述（"files": [] と references のみ。compilerOptions は直接書かない）',
+              'tsconfig.app.json: src/ 配下の React フロントエンド用 TypeScript 設定（DOM 型・vite/client・erasableSyntaxOnly など）',
+              'tsconfig.node.json: vite.config.ts など Node.js 側設定ファイル用の TypeScript 設定',
+              'vite.config.ts / .oxlintrc.json: Vite 8（@vitejs/plugin-react は Oxc ベース）設定と標準リンター Oxlint 設定',
             ],
           },
         ],
@@ -201,10 +206,14 @@ interface FileNode {
 
 const FILES: FileNode[] = [
   { path: 'index.html', role: 'HTMLのエントリーポイント。<div id="root"> を定義します。' },
-  { path: 'src/main.tsx', role: 'React の createRoot() で DOM へアプリを描画します。' },
+  { path: 'src/main.tsx', role: 'React 19 の createRoot() で DOM へアプリを描画します。' },
   { path: 'src/App.tsx', role: 'ルートコンポーネント。ページや状態管理の起点です。' },
-  { path: 'tsconfig.json', role: 'TypeScript の型チェック厳格度や JSX 設定を記述します。' },
-  { path: 'package.json', role: '依存ライブラリと dev / build スクリプトを管理します。' },
+  { path: 'tsconfig.json', role: 'Project References のルート。tsconfig.app.json と tsconfig.node.json を参照するのみで、compilerOptions は書きません。' },
+  { path: 'tsconfig.app.json', role: 'src/ 配下の React アプリ用コンパイラ設定（DOM型・JSX・erasableSyntaxOnly 等）を記述します。' },
+  { path: 'tsconfig.node.json', role: 'vite.config.ts など Node.js 実行ファイル向けの型設定（types: ["node"] 等）を記述します。' },
+  { path: 'vite.config.ts', role: 'Vite 8 のプラグイン・プロキシ・ビルド設定を記述します。' },
+  { path: '.oxlintrc.json', role: 'Vite 8 公式テンプレート標準の高速リンター Oxlint 設定（react / typescript / oxc プラグイン）。' },
+  { path: 'package.json', role: '依存ライブラリと dev / build（tsc -b && vite build） / lint（oxlint）スクリプトを管理します。' },
 ];
 
 export default function App() {
@@ -256,45 +265,113 @@ export default function App() {
         id: 'setup-editor',
         moduleId: 'setup',
         orderLabel: '1.3',
-        title: 'VS Code・ESLint・Prettier・tsconfig.json の実践設定',
+        title: 'tsconfig.app.json 構成（Project References）と VS Code・Linter 設定',
         summary:
-          'コード品質と開発体験を劇的に高めるエディタ環境と TypeScript コンパイラ設定の要点を学びます。',
+          'Vite の3ファイル分割構成（tsconfig.json / tsconfig.app.json / tsconfig.node.json）と TypeScript 6/7 の最新仕様、および ESLint Flat Config / Biome 等の開発環境を学びます。',
         level: '初級',
-        estimatedMinutes: 12,
+        estimatedMinutes: 15,
         concepts: [
           {
-            heading: 'VS Code に入れておくべき拡張機能',
-            body: 'TypeScript の型補完は VS Code に標準搭載されていますが、以下の拡張機能を加えることでバグの早期発見と自動整形が機能します。',
+            heading: '重要: Vite では compilerOptions を tsconfig.json に直接書かない',
+            body: '現在の Vite（react-ts テンプレート）は TypeScript の Project References（プロジェクト参照）を標準採用しています。ルートの tsconfig.json には "files": [] と "references" だけを書き、実際の React アプリ用の compilerOptions は tsconfig.app.json に、vite.config.ts などの Node 側設定は tsconfig.node.json に分離するのが標準です。',
             points: [
-              'ESLint: React Hooks のルール違反や未使用変数をリアルタイム警告',
-              'Prettier - Code formatter: 保存時にインデント・セミコロン・クォートを自動統一',
-              'Tailwind CSS IntelliSense: クラス名の補完と適用されるCSSのホバー確認',
-              'Pretty TypeScript Errors: 複雑な型エラーを読みやすく整形して表示',
+              'tsconfig.json: ルートの参照ハブ専用（"files": [] と references のみ）。ここに compilerOptions を書くと、ブラウザコードと Node コードの型（DOM vs node）が混ざる原因になる',
+              'tsconfig.app.json: src/ 配下のフロントエンド用。DOM 型や "types": ["vite/client"]、"jsx": "react-jsx" を定義する',
+              'tsconfig.node.json: vite.config.ts などの設定ファイル用。"types": ["node"] と Node ESM 解決を定義する',
+              'ビルドコマンドは "tsc -b && vite build"（-b は Project References 全体をビルド・型検証するフラグ）を使う',
             ],
           },
           {
-            heading: 'tsconfig.json の重要なオプション',
-            body: '"strict": true を有効にすることで、null/undefined の参照ミスや暗黙の any をコンパイル前に防げます。',
+            heading: 'tsconfig.app.json の最新オプションと TypeScript 6 / 7 のデフォルト変更',
+            body: 'TypeScript 6.0 / 7.0（Go 製ネイティブコンパイラ tsgo 世代）では "strict": true や ESM 前提の "module": "esnext" がデフォルトで有効になり、レガシー設定（target: "es5"・baseUrl・moduleResolution: "node" 等）は廃止されました。現在の tsconfig.app.json で本当に意識すべきオプションは次の通りです。',
+            points: [
+              'erasableSyntaxOnly: true — Vite 8 や Node.js 標準の「型消去（Type Stripping）」と整合させる重要設定。enum や namespace、クラス引数プロパティなどコード生成を伴う TS 独自構文を禁止し、as const やユニオン型を促す',
+              'verbatimModuleSyntax: true — 型のみのインポートに import type を強制し、バンドラによる安全な除去を保証する',
+              'types のデフォルトが [] に変更（TS 6/7） — 自動で全 @types を読まないため、tsconfig.app.json には "types": ["vite/client"]、tsconfig.node.json には "types": ["node"] を明示する',
+              'strict は TS 6/7 でデフォルト true のため手動追記は不要。さらに厳格にする実務オプションとして "noUncheckedIndexedAccess": true（配列・辞書の添字アクセスを T | undefined 化）や "noUnusedLocals": true を tsconfig.app.json に加える',
+            ],
+          },
+          {
+            heading: 'VS Code 拡張機能と Linter / Formatter（Oxlint・ESLint v10・Biome v2）',
+            body: 'Vite 8 の公式 react-ts テンプレートでは、Rust 製高速リンター Oxlint（.oxlintrc.json）が標準採用されました。一方、ESLint は v10 で旧 .eslintrc 形式が完全廃止され Flat Config（eslint.config.js）必須となり、eslint-plugin-react-hooks v7 が React Compiler 診断も統合しています。Biome v2 と合わせて用途別に選択します。',
+            points: [
+              'Oxlint（.oxlintrc.json）: Vite 8 公式テンプレート標準。react/rules-of-hooks などを超高速検証でき、options.typeAware: true で型認識リントにも対応',
+              'ESLint v10（eslint.config.js）+ Prettier: eslint/config の defineConfig と eslint-plugin-react-hooks v7 で豊富なエコシステム規則を運用',
+              'Biome v2: Rust 製の Formatter + Linter 一体型。tsc なしで型認識リントを実行でき、モノレポのネスト biome.json にも対応',
+              'Tailwind CSS IntelliSense / Pretty TypeScript Errors: クラス名補完と複雑な型エラーの可読化',
+            ],
           },
         ],
         codeExamples: [
           {
-            filename: 'tsconfig.json',
+            filename: 'tsconfig.json（プロジェクトルート：参照定義のみ）',
             language: 'json',
-            caption: 'React + TypeScript で押さえるべき厳格設定',
+            caption: 'Vite 標準のルート tsconfig.json — compilerOptions は書かず references のみ定義する',
+            code: `{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}`,
+          },
+          {
+            filename: 'tsconfig.app.json（src/ フロントエンド用：vitejs/vite 公式テンプレート準拠）',
+            language: 'json',
+            caption: 'React アプリ本体のコンパイラ設定（TS 6/7 で strict: true はデフォルト有効）',
             code: `{
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "module": "ESNext",
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "esnext",
+    "types": ["vite/client"],
+    "allowArbitraryExtensions": true,
+    "skipLibCheck": true,
+
+    /* Bundler mode */
     "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
     "jsx": "react-jsx",
-    "strict": true,
+
+    /* Linting（必要に応じて noUncheckedIndexedAccess: true も追加可） */
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noEmit": true
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
   },
   "include": ["src"]
+}`,
+          },
+          {
+            filename: 'tsconfig.node.json（vite.config.ts など Node 側用：vitejs/vite 公式テンプレート準拠）',
+            language: 'json',
+            caption: 'Vite 設定ファイル専用の TypeScript 設定（module: "nodenext" と types: ["node"]）',
+            code: `{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "skipLibCheck": true,
+
+    /* Node ESM mode */
+    "module": "nodenext",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    /* Linting */
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["vite.config.ts"]
 }`,
           },
           {
@@ -311,37 +388,62 @@ export default function App() {
           },
         ],
         bestPractices: [
-          '"jsx": "react-jsx" を設定すると、各ファイルの先頭で毎回 React をインポートしなくても JSX が利用できます。',
-          '型エラーを回避するために安易に any や @ts-ignore を使わず、原因となっている型定義を確認する習慣をつけましょう。',
+          'Vite の React + TS プロジェクトでアプリ側の型設定を変更するときは、ルートの tsconfig.json ではなく必ず tsconfig.app.json（vite.config.ts 側なら tsconfig.node.json）を編集します。',
+          'erasableSyntaxOnly: true の環境では TypeScript 独自の enum や namespace が禁止されるため、文字列リテラルユニオン型や as const オブジェクトを使う設計に統一しましょう。',
+          '型チェックは単体の tsc ではなくプロジェクト参照を辿る tsc -b（tsconfig.app.json と tsconfig.node.json の両方を検証）で実行します。',
         ],
-        tryInEditorTitle: 'tsconfig 設定シミュレーター',
+        tryInEditorTitle: 'tsconfig.app.json 設定シミュレーター',
         tryInEditorCode: `import React, { useState } from 'react';
 
 export default function App() {
-  const [strict, setStrict] = useState(true);
+  const [erasableOnly, setErasableOnly] = useState(true);
+  const [uncheckedIndex, setUncheckedIndex] = useState(true);
   const [noUnused, setNoUnused] = useState(true);
+  const [verbatimSyntax, setVerbatimSyntax] = useState(true);
 
-  const config = {
+  const appConfig = {
     compilerOptions: {
+      target: 'es2023',
+      lib: ['ES2023', 'DOM'],
+      module: 'esnext',
+      moduleResolution: 'bundler',
       jsx: 'react-jsx',
-      strict,
+      types: ['vite/client'],
+      verbatimModuleSyntax: verbatimSyntax,
+      erasableSyntaxOnly: erasableOnly,
       noUnusedLocals: noUnused,
+      ...(uncheckedIndex ? { noUncheckedIndexedAccess: true } : {}),
       noEmit: true,
     },
+    include: ['src'],
   };
 
   return (
-    <div className="p-5 max-w-md mx-auto space-y-4">
-      <h2 className="text-lg font-bold text-slate-900">tsconfig.json プレビュー</h2>
-      <div className="flex flex-wrap gap-4 text-sm">
+    <div className="p-5 max-w-lg mx-auto space-y-4">
+      <div>
+        <h2 className="text-lg font-bold text-slate-900">tsconfig.app.json プレビュー（Vite 8 + TS 7）</h2>
+        <p className="text-xs text-slate-500 mt-0.5">
+          ルートの tsconfig.json は Project References のみ記述し、src/ の設定は tsconfig.app.json に書きます（TS 6/7 では strict: true がデフォルト）。
+        </p>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
         <label className="flex items-center gap-2 cursor-pointer">
           <input
             type="checkbox"
-            checked={strict}
-            onChange={(e) => setStrict(e.target.checked)}
+            checked={erasableOnly}
+            onChange={(e) => setErasableOnly(e.target.checked)}
             className="accent-sky-600"
           />
-          <span>strict モード</span>
+          <span>erasableSyntaxOnly</span>
+        </label>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={uncheckedIndex}
+            onChange={(e) => setUncheckedIndex(e.target.checked)}
+            className="accent-sky-600"
+          />
+          <span>noUncheckedIndexedAccess</span>
         </label>
         <label className="flex items-center gap-2 cursor-pointer">
           <input
@@ -350,16 +452,25 @@ export default function App() {
             onChange={(e) => setNoUnused(e.target.checked)}
             className="accent-sky-600"
           />
-          <span>未使用変数を禁止</span>
+          <span>noUnusedLocals</span>
+        </label>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={verbatimSyntax}
+            onChange={(e) => setVerbatimSyntax(e.target.checked)}
+            className="accent-sky-600"
+          />
+          <span>verbatimModuleSyntax</span>
         </label>
       </div>
       <pre className="p-4 rounded-lg bg-slate-900 text-slate-100 text-xs overflow-x-auto">
-        {JSON.stringify(config, null, 2)}
+        {JSON.stringify(appConfig, null, 2)}
       </pre>
       <p className="text-xs text-slate-600">
-        {strict
-          ? '厳格な型チェックが有効です（null安全性・暗黙any禁止）。'
-          : 'strict が無効です。実務では true を強く推奨します。'}
+        {erasableOnly
+          ? 'erasableSyntaxOnly 有効: enum や namespace 等のコード生成構文を禁止し、型消去（Type Stripping）と完全互換を保ちます。'
+          : 'erasableSyntaxOnly 無効: レガシーな enum 構文は通りますが、最新の Vite / Node.js 型消去前提では true が推奨されます。'}
       </p>
     </div>
   );
@@ -367,11 +478,16 @@ export default function App() {
         quiz: {
           id: 'quiz-setup-editor',
           question:
-            'tsconfig.json で null / undefined チェックや暗黙の any 禁止を一括で有効にするオプションはどれですか？',
-          options: ['"allowJs": true', '"strict": true', '"noEmit": false', '"skipLibCheck": true'],
+            'Vite の react-ts テンプレート（Project References 構成）において、src/ 配下の React コード用 compilerOptions（jsx や erasableSyntaxOnly 等）を記述するファイルはどれですか？',
+          options: [
+            'tsconfig.json の直下にすべて書く（tsconfig.app.json は使わない）',
+            'tsconfig.app.json（ルートの tsconfig.json は references のみ記述し、vite.config.ts 用は tsconfig.node.json に分ける）',
+            'tsconfig.node.json に React と DOM の設定を書く',
+            'package.json の compilerOptions フィールドに書く',
+          ],
           correctIndex: 1,
           explanation:
-            '"strict": true を設定すると strictNullChecks や noImplicitAny などの厳格な型検査オプション群がまとめて有効になります。',
+            '現在の Vite 標準テンプレートは Project References を採用しており、ルートの tsconfig.json には "files": [] と references のみを記述し、React アプリ用設定は tsconfig.app.json、vite.config.ts 用は tsconfig.node.json へ明確に分離します。',
         },
       },
     ],
@@ -446,6 +562,7 @@ export function CourseCard({
         bestPractices: [
           'コンポーネント名は必ず大文字始まり（PascalCase）にします。小文字始まりは通常のHTMLタグとみなされます。',
           '配列を map() で描画する際は、インデックス番号ではなく一意で安定した id を key 属性に指定しましょう。',
+          'React 19 以降では ref も通常の Prop として直接受け取れるようになったため、従来の React.forwardRef ラッパーは不要です。',
         ],
         tryInEditorTitle: 'Props とリスト描画の実践',
         tryInEditorCode: `import React, { useState } from 'react';
@@ -660,6 +777,16 @@ export default function App() {
             heading: 'useRef とカスタムフック',
             body: 'useRef は再レンダリングを引き起こさずに値を保持したり、input要素へ直接 focus() する際に使います。また、use〜 で始まる関数にロジックを切り出すことでカスタムフックとして複数コンポーネントで再利用できます。',
           },
+          {
+            heading: 'React 19.0〜19.3 で追加されたモダン Hooks・組み込みコンポーネント',
+            body: 'React 19 系（最新 19.3）では、従来 useEffect や手動 State で煩雑になりがちだったパターンを安全に解決する公式 API が拡充されています。',
+            points: [
+              'useActionState / useOptimistic（React 19.0）: フォームの非同期送信状態（pending・結果）や楽観的 UI 更新を宣言的に記述できる',
+              'useEffectEvent（React 19.2）: useEffect 内で最新の props / state を参照しつつ、その値の変化で Effect 全体を再接続させずに済む公式フック',
+              '<Activity mode="visible" | "hidden">（React 19.2）: フォーム入力やスクロール位置などの State を保持したまま非表示 UI の Effect を停止・低優先度化できる',
+              '<ViewTransition> / Fragment Refs（React 19.3）: ブラウザ標準の View Transitions API と連携した画面遷移・並び替えアニメーションと Fragment への ref 付与を安定サポート',
+            ],
+          },
         ],
         codeExamples: [
           {
@@ -780,12 +907,12 @@ export default function App() {
             ],
           },
           {
-            heading: 'React Compiler（React 19 以降）が変えた最適化の常識',
-            body: '従来の React では「Props にインライン関数やオブジェクトを渡すと子コンポーネントが毎回再描画される」「計算結果を useMemo で囲わないと重い」という理由から、開発者が手動で React.memo / useCallback / useMemo を書く必要がありました。現在の React Compiler（babel-plugin-react-compiler）を導入した環境では、ビルド時の静的解析によって値・関数・JSX を細粒度で自動メモ化してくれます。',
+            heading: 'React Compiler v1.0（React 19 以降）が変えた最適化の常識',
+            body: '従来の React では「Props にインライン関数やオブジェクトを渡すと子コンポーネントが毎回再描画される」「計算結果を useMemo で囲わないと重い」という理由から、開発者が手動で React.memo / useCallback / useMemo を書く必要がありました。正式リリースされた React Compiler v1.0（babel-plugin-react-compiler）を導入した環境（Next.js 16 / Expo / Vite 8 等）では、ビルド時の静的解析によって値・関数・JSX を細粒度で自動メモ化してくれます。',
             points: [
-              'インライン関数・インラインオブジェクト・一般的な派生計算の多くは React Compiler が自動でキャッシュする',
+              'インライン関数・インラインオブジェクト・一般的な派生計算の多くは React Compiler v1.0 が自動でキャッシュする',
               'ただし「コンポーネント内で別コンポーネントを定義」「不正な key」「useEffect の二重描画」「巨大な未仮想化リスト」「直列 await」などの設計上の悪い実装はコンパイラでは解消できない',
-              '重要: React のルール違反（レンダリング中の直接ミューテーションや ref.current の読み書き）があると、コンパイラはそのコンポーネントの最適化を安全のためスキップする',
+              '重要: React のルール違反（レンダリング中の直接ミューテーションや ref.current の読み書き）があると、コンパイラはそのコンポーネントの最適化を安全のためスキップする（eslint-plugin-react-hooks の推奨プリセットで自動検出可能）',
             ],
           },
         ],
@@ -1038,19 +1165,20 @@ function Catalog({ items, keyword }: Props) {
         ],
         codeExamples: [
           {
-            filename: 'vite.config.ts (React Compiler 導入例)',
+            filename: 'vite.config.ts (Vite 8 + @vitejs/plugin-react v6 以降)',
             language: 'ts',
-            caption: 'Vite で React Compiler (babel-plugin-react-compiler) を有効化する設定イメージ',
-            code: `import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+            caption: '@vitejs/plugin-react 公式手順: @rolldown/plugin-babel + reactCompilerPreset（安定版）',
+            code: `import babel from '@rolldown/plugin-babel';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
 
+// 事前に @rolldown/plugin-babel / @babel/core / babel-plugin-react-compiler を導入
+// （※ @vitejs/plugin-react v6+ では実験的な Rust 移植版 react({ compiler: true }) も提供）
 export default defineConfig({
   plugins: [
-    react({
-      babel: {
-        // React Compiler を有効化すると、ルール準拠コンポーネントが自動メモ化される
-        plugins: ['babel-plugin-react-compiler'],
-      },
+    react(),
+    babel({
+      presets: [reactCompilerPreset()],
     }),
   ],
 });`,
@@ -1237,7 +1365,7 @@ export default function App() {
       <div className="flex flex-wrap gap-2">
         <button onClick={() => setState({ status: 'idle' })} className="px-3 py-1.5 text-xs border border-slate-200 rounded bg-white hover:bg-slate-50">Idle</button>
         <button onClick={() => setState({ status: 'loading' })} className="px-3 py-1.5 text-xs border border-slate-200 rounded bg-white hover:bg-slate-50">Loading</button>
-        <button onClick={() => setState({ status: 'success', items: ['React 19', 'TypeScript 5', 'Vite'] })} className="px-3 py-1.5 text-xs border border-slate-200 rounded bg-white hover:bg-slate-50">Success</button>
+        <button onClick={() => setState({ status: 'success', items: ['React 19.3', 'TypeScript 7', 'Vite 8'] })} className="px-3 py-1.5 text-xs border border-slate-200 rounded bg-white hover:bg-slate-50">Success</button>
         <button onClick={() => setState({ status: 'error', message: '通信がタイムアウトしました' })} className="px-3 py-1.5 text-xs border border-slate-200 rounded bg-white hover:bg-slate-50">Error</button>
       </div>
 
@@ -1275,24 +1403,28 @@ export default function App() {
         estimatedMinutes: 18,
         concepts: [
           {
-            heading: 'よく使う React 標準型',
-            body: 'React パッケージにはコンポーネントやDOMイベント用の型定義が豊富に用意されています。',
+            heading: 'よく使う React 標準型（React 19 対応）',
+            body: 'React パッケージにはコンポーネントやDOMイベント用の型定義が豊富に用意されています。React 19 以降では ref が通常の Prop になったため、ComponentProps<"button"> を使うだけで ref を含む標準属性をシンプルに継承できます。',
             points: [
               'React.ReactNode: JSX・文字列・数値・配列・null など children に渡せるあらゆる描画要素',
               'React.ChangeEvent<HTMLInputElement>: input 要素の onChange イベント型',
-              'React.FormEvent<HTMLFormElement>: form の onSubmit イベント型',
-              'React.ComponentPropsWithoutRef<"button">: ネイティブHTMLボタンの属性をすべて継承する型',
+              'React.FormEvent<HTMLFormElement>: 従来の onSubmit ハンドラ用イベント型（なお React 19 の <form action={formAction}> + useActionState を使う場合は FormData を直接受け取るため FormEvent や e.preventDefault() が不要になる）',
+              'React.ComponentProps<"button">: ref を含むネイティブ HTML ボタン属性をすべて継承する型（React 19 では forwardRef 不要）',
             ],
+          },
+          {
+            heading: 'erasableSyntaxOnly: true 時代の型定義（enum より as const / ユニオン型）',
+            body: 'Vite 8 の tsconfig.app.json や Node.js の型消去（Type Stripping）環境では erasableSyntaxOnly: true が有効なため、実行時コードを生成する TypeScript 独自の enum や namespace はコンパイルエラーになります。定数セットにはリテラルユニオン型または as const オブジェクトを使いましょう。',
           },
         ],
         codeExamples: [
           {
             filename: 'src/components/ActionButton.tsx',
             language: 'tsx',
-            caption: 'ネイティブ button 属性を継承した型安全なカスタムボタン',
-            code: `import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+            caption: 'React 19 対応: ComponentProps<"button"> で ref も含めて継承するカスタムボタン',
+            code: `import type { ComponentProps, ReactNode } from 'react';
 
-interface ActionButtonProps extends ComponentPropsWithoutRef<'button'> {
+interface ActionButtonProps extends ComponentProps<'button'> {
   variant?: 'primary' | 'secondary';
   children: ReactNode;
 }
@@ -1301,6 +1433,7 @@ export function ActionButton({
   variant = 'primary',
   children,
   className = '',
+  ref,
   ...rest
 }: ActionButtonProps) {
   const base = 'px-4 py-2 text-sm font-medium rounded-lg transition-colors';
@@ -1310,7 +1443,7 @@ export function ActionButton({
       : 'border border-slate-300 text-slate-800 hover:bg-slate-50';
 
   return (
-    <button className={\`\${base} \${style} \${className}\`} {...rest}>
+    <button ref={ref} className={\`\${base} \${style} \${className}\`} {...rest}>
       {children}
     </button>
   );
@@ -1319,7 +1452,8 @@ export function ActionButton({
         ],
         bestPractices: [
           'インラインで onChange={(e) => ...} と書くと TypeScript が e の型を自動推論します。関数を外に出すときだけ React.ChangeEvent<HTMLInputElement> を明記しましょう。',
-          '型のみのインポートには import type { ... } from "react" を使うと、バンドルから確実に型情報が除去され意図が明確になります。',
+          'tsconfig.app.json の verbatimModuleSyntax: true 環境では、型のみのインポートに必ず import type { ... } を使うルールが強制されます。',
+          'erasableSyntaxOnly: true に適合させるため、enum は使わず "primary" | "secondary" のようなユニオン型か as const オブジェクトで定義しましょう。',
         ],
         tryInEditorTitle: '型安全なフォーム送信とイベント型',
         tryInEditorCode: `import React, { useState } from 'react';
@@ -1828,24 +1962,29 @@ async function handleCheckout(items: readonly CartItem[], email: string) {
         ],
         codeExamples: [
           {
-            filename: 'eslint.config.js (アンチパターン自動検知ルール例)',
+            filename: 'eslint.config.js（ESLint Flat Config + typescript-eslint 公式構成）',
             language: 'ts',
-            caption: '変数シャドーイングや空 catch、深すぎるネストを自動検出する ESLint ルール例',
-            code: `export default [
-  {
-    rules: {
-      // 異なるスコープでの変数名重複（シャドーイング）を禁止
-      'no-shadow': 'off',
-      '@typescript-eslint/no-shadow': 'error',
-      // 空の catch ブロックによる例外握りつぶしを禁止
-      'no-empty': ['error', { allowEmptyCatch: false }],
-      // ネストの深さを3段までに制限
-      'max-depth': ['warn', 3],
-      // 再代入しない変数は const を強制
-      'prefer-const': 'error',
-    },
+            caption: 'defineConfig と typescript-eslint を使い、変数シャドーイング・空 catch・深いネストを自動検出する例',
+            code: `// @ts-check
+import js from '@eslint/js';
+import { defineConfig } from 'eslint/config';
+import tseslint from 'typescript-eslint';
+
+export default defineConfig({
+  files: ['**/*.{ts,tsx}'],
+  extends: [js.configs.recommended, tseslint.configs.recommended],
+  rules: {
+    // 異なるスコープでの変数名重複（シャドーイング）を禁止（コア規則を無効化し TS 版を有効化）
+    'no-shadow': 'off',
+    '@typescript-eslint/no-shadow': 'error',
+    // 空の catch ブロックによる例外握りつぶしを禁止
+    'no-empty': ['error', { allowEmptyCatch: false }],
+    // ネストの深さを3段までに制限
+    'max-depth': ['warn', 3],
+    // 再代入しない変数は const を強制
+    'prefer-const': 'error',
   },
-];`,
+});`,
           },
         ],
         bestPractices: [
@@ -2237,11 +2376,12 @@ export default function App() {
         estimatedMinutes: 16,
         concepts: [
           {
-            heading: 'クライアント状態とサーバー状態を分ける',
-            body: 'モーダルの開閉や入力中のフォームは「クライアント状態」、APIから取得するデータは「サーバー状態」です。サーバー状態はキャッシュ・重複リクエスト排除・バックグラウンド再取得が難しく、専用ライブラリに任せるのが現代の標準です。',
+            heading: 'クライアント状態とサーバー状態を分ける（TanStack Query v5）',
+            body: 'モーダルの開閉や入力中のフォームは「クライアント状態」、APIから取得するデータは「サーバー状態」です。サーバー状態はキャッシュ・重複リクエスト排除・バックグラウンド再取得が難しく、TanStack Query v5 のような専用ライブラリに任せるのが現代の標準です。',
             points: [
-              'queryKey ごとに自動でキャッシュし、画面遷移しても瞬時に表示',
-              '複数コンポーネントが同じデータを要求しても通信を1回に統合',
+              'v5 では単一オブジェクト引数 useQuery({ queryKey, queryFn, staleTime, gcTime }) に統一（旧 cacheTime は gcTime へ改名）',
+              '初回データ未取得状態は isPending（バックグラウンド再取得中は isFetching）で明確に区別できる',
+              'queryKey ごとに自動キャッシュし、複数コンポーネントの同一リクエストを1回に統合',
               'useMutation + invalidateQueries でデータ更新後に一覧を自動最新化',
             ],
           },
@@ -2250,7 +2390,7 @@ export default function App() {
           {
             filename: 'src/components/ProjectList.tsx',
             language: 'tsx',
-            caption: 'TanStack Query の useQuery / useMutation の記述イメージ',
+            caption: 'TanStack Query v5 の useQuery / useMutation の記述イメージ',
             code: `import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchTasks, createTask } from '../api/tasks';
 
@@ -2260,7 +2400,8 @@ export function ProjectList() {
   const { data, isPending, isError, error } = useQuery({
     queryKey: ['tasks'],
     queryFn: fetchTasks,
-    staleTime: 60_000, // 1分間はキャッシュを新鮮とみなす
+    staleTime: 60_000,       // 1分間はキャッシュを新鮮とみなす
+    gcTime: 5 * 60_000,      // 未使用キャッシュをメモリ保持する時間（旧 cacheTime）
   });
 
   const mutation = useMutation({
@@ -2359,37 +2500,52 @@ export default function App() {
         id: 'fw-nextjs',
         moduleId: 'frameworks',
         orderLabel: '5.1',
-        title: 'Next.js (App Router) — フルスタック React の筆頭',
+        title: 'Next.js 16 (App Router) — フルスタック React の筆頭',
         summary:
-          'React公式ドキュメントでも推奨される Next.js の App Router、Server Components (RSC)、SSR / SSG の使い分けを理解します。',
+          'Turbopack 標準化・Cache Components（"use cache"）・proxy.ts・React Compiler 統合を備えた Next.js 16 の最新アーキテクチャを理解します。',
         level: '中級',
         estimatedMinutes: 18,
         concepts: [
           {
-            heading: 'なぜ React 単体ではなくフレームワークを使うのか',
-            body: 'React 自体は UI 描画ライブラリであり、ルーティング・SEO対策（サーバーサイドレンダリング）・画像最適化・APIルートは含みません。Next.js はこれらを統合したフルスタックフレームワークです。',
+            heading: 'Next.js 16 の主要アーキテクチャと刷新ポイント',
+            body: 'React 自体は UI 描画ライブラリであり、ルーティング・SSR・キャッシュ制御・ネットワーク境界は含みません。Next.js 16 はこれらを統合し、Rust 製バンドラ Turbopack を開発・本番ビルド両方のデフォルトに採用するとともに、明示的なキャッシュ設計へ刷新されました。',
             points: [
-              'Server Components (RSC): サーバー側でDBやAPIから直接データを取得し、クライアントのJSバンドル量を削減',
-              'Client Components ("use client"): useState や onClick などブラウザ対話が必要な部分だけに宣言',
-              'ファイルベースルーティング: app/courses/[id]/page.tsx のようにフォルダ構成がそのままURLになる',
+              'Server / Client Components: デフォルトは Server Component。useState や onClick など対話が必要な末端部品だけ "use client" を宣言',
+              'Cache Components & "use cache": デフォルト動的レンダリングとなり、キャッシュしたい関数・コンポーネントに "use cache" と cacheLife() を明示するオプトイン方式へ統一（next.config.ts で cacheComponents: true）',
+              '非同期 Request API: 動的ルートの params / searchParams や cookies() / headers() はすべて Promise のため必ず await する',
+              'proxy.ts（旧 middleware.ts の後継）: ネットワーク境界でのリダイレクト・ヘッダー処理を担う Node.js ランタイム標準ファイルへ移行',
+              'Turbopack 標準採用 & React Compiler 統合: next.config.ts に reactCompiler: true を指定するだけで自動メモ化に対応',
             ],
           },
         ],
         codeExamples: [
           {
-            filename: 'app/courses/page.tsx',
+            filename: 'app/courses/[category]/page.tsx',
             language: 'tsx',
-            caption: 'Next.js App Router の Server Component 例',
-            code: `// デフォルトで Server Component（サーバー上で直接 async/await 可能）
-export default async function CoursesPage() {
-  const res = await fetch('https://api.example.com/courses', {
-    next: { revalidate: 3600 }, // 1時間ごとに再検証（ISR）
-  });
-  const courses: { id: string; title: string }[] = await res.json();
+            caption: 'Next.js 16: "use cache"・cacheLife・非同期 await params を使った Server Component 例',
+            code: `import { cacheLife } from 'next/cache';
+
+async function getCourses(category: string) {
+  'use cache';
+  cacheLife('hours'); // プリセットまたはカスタム寿命を明示
+
+  const res = await fetch(\`https://api.example.com/courses?category=\${encodeURIComponent(category)}\`);
+  if (!res.ok) throw new Error('取得に失敗しました');
+  return (await res.json()) as { id: string; title: string }[];
+}
+
+export default async function CoursesPage({
+  params,
+}: {
+  params: Promise<{ category: string }>;
+}) {
+  // Next.js 16 では params / searchParams は必ず await する
+  const { category } = await params;
+  const courses = await getCourses(category);
 
   return (
     <main className="max-w-3xl mx-auto p-8">
-      <h1 className="text-2xl font-bold">公開コース一覧</h1>
+      <h1 className="text-2xl font-bold">{category} コース一覧</h1>
       <ul className="mt-4 space-y-2">
         {courses.map((c) => (
           <li key={c.id}>{c.title}</li>
@@ -2399,10 +2555,24 @@ export default async function CoursesPage() {
   );
 }`,
           },
+          {
+            filename: 'next.config.ts',
+            language: 'ts',
+            caption: 'Next.js 16 で Cache Components と React Compiler を有効化する設定例',
+            code: `import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  reactCompiler: true,
+};
+
+export default nextConfig;`,
+          },
         ],
         bestPractices: [
           'Next.js App Router ではページ全体を "use client" にせず、インタラクティブなボタンやフォームだけ小さな Client Component に切り出すのが鉄則です。',
-          'SEO や初回表示速度が重要なECサイト・メディア・SaaS公開画面には Next.js が最適です。',
+          'Next.js 16 の Cache Components では "use cache" と cacheLife() でキャッシュ境界を明示できるため、意図しない古いデータ配信を防げます。',
+          'リクエスト前のリダイレクトやヘッダー制御には、非推奨となった middleware.ts ではなく proxy.ts（export function proxy(request: NextRequest)）を使いましょう。',
         ],
         tryInEditorTitle: 'Server / Client 境界の設計チェック',
         tryInEditorCode: `import React, { useState } from 'react';
@@ -2475,9 +2645,9 @@ export default function App() {
         id: 'fw-remix-astro',
         moduleId: 'frameworks',
         orderLabel: '5.2',
-        title: 'React Router v7 (Remix)・Astro・Vite SPA・Expo の比較',
+        title: 'React Router v8・Astro 7・Vite 8 SPA・Expo SDK 58 の比較',
         summary:
-          'プロジェクトの目的（管理画面・ブログ・ネイティブアプリ・Web標準重視）に応じた最適なReact系フレームワークの選び方を学びます。',
+          'プロジェクトの目的（管理画面・ブログ・ネイティブアプリ・Web標準重視）に応じた最新の React 系フレームワーク選定軸を学びます。',
         level: '中級',
         estimatedMinutes: 15,
         concepts: [
@@ -2485,11 +2655,11 @@ export default function App() {
             heading: '用途別の主要フレームワーク地図',
             body: 'すべての案件に同じフレームワークが最適とは限りません。要件に合わせて適切なツールを選ぶ判断軸を持ちましょう。',
             points: [
-              'Vite + React (SPA): ログイン必須の社内管理画面、学習ツール、インタラクティブなWebアプリに最速・最適',
-              'Next.js: 大規模Webサービス、SEOが必要なSaaS、フルスタックWebアプリのデファクトスタンダード',
-              'React Router v7 (Remix統合): Web標準の Request/Response やフォーム送信（loader / action）を重視した設計',
-              'Astro: ブログ・LP・ドキュメントなどコンテンツ中心のサイト。必要な島（Islands）だけReactを読み込み超高速',
-              'Expo (React Native): React と TypeScript の知識で iOS / Android ネイティブアプリを開発',
+              'Vite 8 + React 19 (SPA): Rolldown バンドラ＆Oxc ベースで起動・ビルドとも超高速。ログイン必須の社内管理画面やツール系アプリに最適',
+              'Next.js 16: Turbopack 標準・Cache Components（"use cache"）・RSC を備えたフルスタック Web サービスの筆頭',
+              'React Router v8 (Framework Mode): v7 の Future Flags を標準化（Node 22.22+ 対応）。app/routes.ts と +types 自動型生成・loader / action による Web 標準設計',
+              'Astro 7: Vite 8 へ移行したコンテンツ最速フレームワーク。Live Content Collections・Fonts API・CSP・JSX 準拠 compressHTML・Zod 4（astro/zod）を標準搭載',
+              'Expo SDK 58 (React Native 0.88 + React 19): iOS / Android ネイティブアプリを Expo Router や公式ネイティブモジュールで構築',
             ],
           },
         ],
@@ -2498,16 +2668,16 @@ export default function App() {
             filename: 'terminal',
             language: 'bash',
             caption: '主要フレームワーク別の初期セットアップコマンド',
-            code: `# Next.js (App Router + TypeScript + Tailwind)
+            code: `# Next.js 16 (App Router + TypeScript + Tailwind + React Compiler)
 npx create-next-app@latest my-next-app
 
-# React Router v7 (旧 Remix 統合フレームワーク)
+# React Router v8 (Framework Mode)
 npx create-react-router@latest my-router-app
 
-# Astro (React インテグレーション対応)
+# Astro 7 (React インテグレーション対応)
 npm create astro@latest my-astro-site
 
-# Expo (React Native で iOS / Android アプリ作成)
+# Expo SDK 58 (React Native で iOS / Android アプリ作成)
 npx create-expo-app@latest my-mobile-app`,
           },
         ],
@@ -2602,12 +2772,12 @@ export default function App() {
         concepts: [
           {
             heading: 'カテゴリ別の実務スタンダード',
-            body: 'React はエコシステムが非常に豊富です。すべてを一度に覚える必要はありませんが、代表的な選択肢を知っておくと設計の見通しが良くなります。',
+            body: 'React はエコシステムが非常に豊富です。すべてを一度に覚える必要はありませんが、各ライブラリの最新メジャー版（Zod v4・Tailwind CSS v4 等）の書き方を押さえておくと現場で迷いません。',
             points: [
-              'グローバル状態管理: Zustand（軽量・シンプル）、Jotai（アトム単位）、Redux Toolkit（大規模向け）',
-              'フォーム + バリデーション: React Hook Form + Zod（TypeScript の型と実行時検証を一元化）',
-              'スタイリング: Tailwind CSS（ユーティリティファースト）、CSS Modules（標準CSSのスコープ化）',
-              'テスト: Vitest + React Testing Library（ユーザー視点のコンポーネントテスト）、Playwright（E2E）',
+              'グローバル状態管理: Zustand v5（React 標準の useSyncExternalStore 採用・軽量）、Jotai（アトム単位）、Redux Toolkit（大規模向け）',
+              'フォーム + バリデーション: React Hook Form + Zod v4（z.email() などトップレベル関数でツリーシェイク対応、軽量な zod/mini や標準 z.toJSONSchema() を内蔵）',
+              'スタイリング: Tailwind CSS v4（tailwind.config.js 不要、CSS 内で @import "tailwindcss"; と @theme でトークン定義）、CSS Modules',
+              'テスト: Vitest 5（Vite 8 対応・高速並列テスト）+ React Testing Library、Playwright（E2E）',
             ],
           },
         ],
@@ -2615,21 +2785,26 @@ export default function App() {
           {
             filename: 'src/schemas/signup.ts',
             language: 'ts',
-            caption: 'Zod でバリデーションスキーマから TypeScript 型を自動生成する例',
-            code: `import { z } from 'zod';
+            caption: 'Zod v4: トップレベル形式バリデータ z.email() と型推論 z.infer の例',
+            code: `import * as z from 'zod';
 
 export const signupSchema = z.object({
-  email: z.string().email('正しいメールアドレスを入力してください'),
+  // Zod v4 では z.string().email() は非推奨となり、トップレベルの z.email() が推奨
+  email: z.email('正しいメールアドレスを入力してください'),
   password: z.string().min(8, 'パスワードは8文字以上にしてください'),
 });
 
 // スキーマ定義から TypeScript の型を自動抽出（二重管理を防止）
-export type SignupFormValues = z.infer<typeof signupSchema>;`,
+export type SignupFormValues = z.infer<typeof signupSchema>;
+
+// Zod v4 標準で JSON Schema への変換も可能
+export const signupJsonSchema = z.toJSONSchema(signupSchema);`,
           },
         ],
         bestPractices: [
           'まず React 標準の useState と Props バケツリレー解消のための Context を使い、本当に必要になったときに Zustand などの外部状態管理を導入しましょう。',
-          'Zod のようなスキーマバリデーションライブラリと TypeScript を組み合わせると、APIレスポンスやフォーム入力の実行時安全性も担保できます。',
+          'Zod v4 ではフォーマット検証が z.email() / z.url() / z.uuid() のようにトップレベル関数化されました。クライアントバンドル容量を極限まで抑えたい場合は zod/mini も選択できます。',
+          'Tailwind CSS v4 では @tailwindcss/vite プラグインと CSS の @import "tailwindcss"; / @theme を使う CSS ファースト構成が標準です。',
         ],
         tryInEditorTitle: 'シンプルなバリデーション付き登録フォーム',
         tryInEditorCode: `import React, { useState } from 'react';

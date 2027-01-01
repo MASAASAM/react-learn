@@ -3,28 +3,36 @@ import type { FrameworkInfo, MockApiEndpoint } from '../types/learning';
 export const FRAMEWORK_LIST: FrameworkInfo[] = [
   {
     id: 'nextjs',
-    name: 'Next.js (App Router)',
-    tagline: 'React 公式推奨のフルスタック Web フレームワーク',
-    renderingModes: 'RSC / SSR / SSG / ISR / CSR',
+    name: 'Next.js 16 (App Router)',
+    tagline: 'Turbopack 標準・Cache Components ("use cache")・React Compiler 統合のフルスタックフレームワーク',
+    renderingModes: 'RSC / Cache Components / SSR / SSG / CSR',
     bestFor: 'SaaS・ECサイト・SEO重視の公開Webサービス・大規模チーム開発',
     learningCurve: '中',
-    routingStyle: 'ファイルベース（app/ ディレクトリ）',
-    starterCommand: 'npx create-next-app@latest my-next-app --ts --tailwind',
+    routingStyle: 'ファイルベース（app/ ディレクトリ）+ proxy.ts',
+    starterCommand: 'npx create-next-app@latest my-next-app --ts --tailwind --eslint --app --react-compiler',
     strengths: [
-      'React Server Components と Server Actions を標準サポート',
-      '画像・フォント最適化やメタデータ設定が組み込み済み',
-      '日本語ドキュメント・実務事例・求人数が圧倒的に豊富',
+      'Rust 製バンドラ Turbopack が開発・本番ビルド両方の標準に昇格し高速ビルドを実現',
+      'Cache Components（"use cache" + cacheLife）により明示的なオプトインキャッシュと PPR を統合',
+      'next.config.ts の reactCompiler: true で React Compiler v1.0 に公式対応',
     ],
     tradeoffs: [
-      'Server / Client Component の境界設計を理解する学習コストがある',
-      'キャッシュ挙動の理解が不十分だと意図しない古いデータが表示されやすい',
+      'Server / Client Component 境界と Cache Components の設計理解が必要',
+      'params / searchParams / cookies() は非同期 await が必須で、旧 middleware.ts は proxy.ts へ移行',
     ],
     sampleFilename: 'app/products/page.tsx',
-    sampleCode: `export default async function ProductsPage() {
-  const res = await fetch('https://api.example.com/products', {
-    next: { revalidate: 300 },
-  });
-  const items: { id: string; name: string }[] = await res.json();
+    sampleCode: `import { cacheLife } from 'next/cache';
+
+async function getProducts() {
+  'use cache';
+  cacheLife('minutes');
+
+  const res = await fetch('https://api.example.com/products');
+  if (!res.ok) throw new Error('商品取得に失敗しました');
+  return (await res.json()) as { id: string; name: string }[];
+}
+
+export default async function ProductsPage() {
+  const items = await getProducts();
 
   return (
     <section>
@@ -39,21 +47,21 @@ export const FRAMEWORK_LIST: FrameworkInfo[] = [
   },
   {
     id: 'vite-react',
-    name: 'Vite + React',
-    tagline: '超高速ビルドと最小構成で始める SPA 開発の王道',
+    name: 'Vite 8 + React 19',
+    tagline: 'Rust 製 Rolldown バンドラ統合で開発も本番ビルドも超高速な SPA の王道',
     renderingModes: 'CSR (Single Page Application)',
     bestFor: '管理画面・ダッシュボード・ブラウザツール・React学習の最初の1歩',
     learningCurve: '低',
-    routingStyle: '自由選択（React Router / TanStack Router）',
+    routingStyle: '自由選択（React Router v8 / TanStack Router）',
     starterCommand: 'npm create vite@latest my-react-app -- --template react-ts',
     strengths: [
-      '開発サーバー起動・HMR が瞬時でストレスゼロ',
-      'React 本体の仕組みに集中でき、フレームワーク固有の制約が少ない',
+      'Vite 8 で開発・本番ともに Rolldown へ一本化され、ビルド差異の解消と大幅な高速化を達成',
+      'tsconfig.json / tsconfig.app.json / tsconfig.node.json の3ファイル構成と高速リンター Oxlint（.oxlintrc.json）を標準装備',
       '静的ファイル（dist）として任意のホスティング先へ簡単デプロイ可能',
     ],
     tradeoffs: [
       'SSR や高度な SEO 対策が必要な公開メディアサイトには不向き',
-      'ルーティングやデータ取得ライブラリを自分で選定・組み合わせる必要がある',
+      'React Compiler 導入時は @rolldown/plugin-babel + reactCompilerPreset（または実験的な oxc-transform-react）を追加設定する',
     ],
     sampleFilename: 'src/App.tsx',
     sampleCode: `import { useState } from 'react';
@@ -62,7 +70,7 @@ export default function App() {
   const [count, setCount] = useState(0);
   return (
     <main>
-      <h1>Vite + React + TypeScript</h1>
+      <h1>Vite 8 + React 19 + TypeScript 7</h1>
       <button onClick={() => setCount((c) => c + 1)}>
         Count: {count}
       </button>
@@ -73,21 +81,21 @@ export default function App() {
   },
   {
     id: 'react-router-v7',
-    name: 'React Router v7 (Remix)',
-    tagline: 'Web 標準 API とデータローダーを軸にした堅牢なフルスタック設計',
+    name: 'React Router v8 (Framework Mode)',
+    tagline: 'app/routes.ts と自動型生成 (+types)・Web 標準 API を軸にした年次リリース世代のフルスタック設計',
     renderingModes: 'SSR / SPA / プリレンダリング',
     bestFor: 'フォーム操作や業務ワークフローが複雑なWebアプリケーション',
     learningCurve: '中',
-    routingStyle: 'ルート定義（routes.ts）＋ loader / action',
+    routingStyle: 'app/routes.ts ＋ loader / action',
     starterCommand: 'npx create-react-router@latest my-router-app',
     strengths: [
-      'loader（取得）と action（更新）が明確に分離されデータフローが追いやすい',
-      'Web標準の Request / Response / FormData を活かすため知識が陳腐化しにくい',
-      'ネストルーティングと並列データ取得による高速なページ遷移',
+      'v8 で旧 v7 Future Flags がすべてデフォルト化され、Node.js Active LTS / 最新 Maintenance LTS（22.22+）準拠に整理',
+      'loader（取得）と action（更新）が明確に分離され、更新後の自動リバリデーションまで一貫処理',
+      'react-router typegen による +types 自動型生成で Route.LoaderArgs / ComponentProps が完全型安全',
     ],
     tradeoffs: [
       'Next.js と比べると日本語の最新事例記事はやや少なめ',
-      'RSC の採用時期は Next.js より慎重な段階的アプローチ',
+      'RSC の採用は Next.js より段階的なアプローチ',
     ],
     sampleFilename: 'app/routes/tasks.tsx',
     sampleCode: `import type { Route } from './+types/tasks';
@@ -107,17 +115,17 @@ export default function TasksRoute({ loaderData }: Route.ComponentProps) {
   },
   {
     id: 'astro',
-    name: 'Astro (+ React Islands)',
-    tagline: 'ゼロJS出力を基本とするコンテンツ最速フレームワーク',
+    name: 'Astro 7 (+ React Islands)',
+    tagline: 'Vite 8 対応・ゼロJS出力＋Live Content Collections・Fonts API・CSP を備えたコンテンツ最速フレームワーク',
     renderingModes: 'SSG / SSR + Islands Architecture',
     bestFor: '技術ブログ・企業LP・ドキュメントサイト・ポートフォリオ',
     learningCurve: '低',
     routingStyle: 'ファイルベース（src/pages/）',
     starterCommand: 'npm create astro@latest my-astro-site',
     strengths: [
-      '静的ページには JavaScript を一切配信せず Core Web Vitals が極めて優秀',
-      'インタラクティブな部品だけ client:visible などで React を部分適用可能',
-      'Markdown / MDX 記事管理のための Content Collections が型安全で強力',
+      'Astro 7 で Vite 8 へアップグレードされ、JSX ルール準拠の HTML 空白圧縮（compressHTML: "jsx"）が標準化',
+      '静的ページは既定でゼロJS配信。対話部品だけ client:visible 等で React を部分適用可能',
+      'Live Content Collections・組み込み Fonts API・ファーストクラス CSP・Zod 4（astro/zod）を標準搭載',
     ],
     tradeoffs: [
       '画面全体が高度に状態連動する複雑なSPA（FigmaやNotion型）には不向き',
@@ -128,7 +136,7 @@ import Counter from '../components/Counter.tsx';
 ---
 <html>
   <body>
-    <h1>高速な静的ページ</h1>
+    <h1>高速な静的ページ (Astro 7)</h1>
     <!-- 必要な箇所だけ React をハイドレーション -->
     <Counter client:visible />
   </body>
@@ -137,17 +145,17 @@ import Counter from '../components/Counter.tsx';
   },
   {
     id: 'expo',
-    name: 'Expo (React Native)',
-    tagline: 'React + TypeScript で iOS / Android アプリを構築する標準プラットフォーム',
+    name: 'Expo SDK 58 (React Native)',
+    tagline: 'React Native 0.88 + React 19 で iOS / Android アプリを構築する標準プラットフォーム',
     renderingModes: 'ネイティブ UI レンダリング（iOS / Android / Web）',
     bestFor: 'クロスプラットフォームのモバイルアプリ開発',
     learningCurve: '中',
-    routingStyle: 'Expo Router（ファイルベース）',
+    routingStyle: 'Expo Router（ファイルベース + データローダー）',
     starterCommand: 'npx create-expo-app@latest my-mobile-app',
     strengths: [
-      'React のコンポーネント・Hooks・TypeScript の知識をそのままモバイル開発へ転用可能',
-      'カメラ・通知・位置情報などのネイティブAPIが公式パッケージで揃っている',
-      'EAS Build によるクラウドビルドと OTA アップデートが強力',
+      'React Native 0.88 + React 19 を統合し、React / TypeScript の知識をそのままモバイルへ転用可能',
+      'Expo Router のデータローダー・ネイティブタブ・公式ネイティブモジュール群が充実',
+      'iOS 27 シーンベースライフサイクル対応や Android プリビルド高速化、EAS Build が強力',
     ],
     tradeoffs: [
       'HTMLタグ（div / span）ではなく View / Text などのネイティブプリミティブを使う',
@@ -234,7 +242,7 @@ setCourses(data.items);`,
         id: 'note_8492',
         sectionId: 'ts-react-props',
         content: 'React.ReactNode は children の型に最適',
-        createdAt: '2026-12-28T13:30:00Z',
+        createdAt: '2027-01-01T10:30:00Z',
       },
       null,
       2
@@ -271,7 +279,7 @@ const created: StudyNote = await res.json();`,
       {
         sectionId: 'react-state-events',
         completed: true,
-        updatedAt: '2026-12-28T13:32:10Z',
+        updatedAt: '2027-01-01T10:32:10Z',
       },
       null,
       2

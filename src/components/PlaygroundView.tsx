@@ -271,7 +271,7 @@ export function PlaygroundView({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-1">
           <div className="text-xs font-medium text-slate-500">
-            React 19 · TypeScript (TSX) · Tailwind CSS 対応
+            React 19.3 · TypeScript 7 (TSX) · Tailwind CSS v4 対応
           </div>
           <h1 className="text-2xl font-extrabold text-slate-950 tracking-tight">
             リアルタイム TSX コードエディタ

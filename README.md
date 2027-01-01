@@ -29,7 +29,7 @@ React と TypeScript の基礎から環境構築、REST API 連携、主要フ�
 - 各エンドポイントに対応する TypeScript `interface` 定義、React からの `fetch` 呼び出しコード、主要 HTTP ステータスコード一覧表を参照できます。
 
 ### 5. 有名フレームワーク比較ガイド
-- **Next.js (App Router)**・**Vite + React**・**React Router v7 (Remix)**・**Astro (+ React Islands)**・**Expo (React Native)** を用途別（フルスタック / SPA・管理画面 / コンテンツ・LP / モバイル）に絞り込み比較できます。
+- **Next.js 16 (App Router)**・**Vite 8 + React 19**・**React Router v8 (Framework Mode)**・**Astro 7 (+ React Islands)**・**Expo SDK 58 (React Native)** を用途別（フルスタック / SPA・管理画面 / コンテンツ・LP / モバイル）に絞り込み比較できます。
 - 各フレームワークのレンダリング方式、ルーティング設計、強み、トレードオフ、プロジェクト作成コマンド、代表的なコード例を確認できます。
 
 ---
@@ -38,23 +38,23 @@ React と TypeScript の基礎から環境構築、REST API 連携、主要フ�
 
 | モジュール | セクション | 学習内容 |
 | :--- | :--- | :--- |
-| **01. 環境構築とインストール** | 1.1 | Node.js・バージョン管理（fnm / nvm）と npm / pnpm / yarn 比較 |
-| | 1.2 | Vite による React + TypeScript プロジェクト作成とファイル構成 |
-| | 1.3 | VS Code 推奨拡張機能・ESLint・Prettier・`tsconfig.json` 設定 |
-| **02. React 基礎と Hooks** | 2.1 | JSX の基本ルール、関数コンポーネント設計、Props・リスト描画 |
+| **01. 環境構築とインストール** | 1.1 | Node.js 26 Active LTS・バージョン管理（fnm / nvm）と npm / pnpm / yarn（Corepack 非同梱対応） |
+| | 1.2 | Vite 8（Rolldown / `.oxlintrc.json`）による React + TypeScript プロジェクト作成と3ファイル tsconfig 構成 |
+| | 1.3 | `tsconfig.json` / `tsconfig.app.json` / `tsconfig.node.json`（Project References・TS 6/7・`erasableSyntaxOnly`）と Oxlint・ESLint v10・Biome v2 |
+| **02. React 基礎と Hooks** | 2.1 | JSX の基本ルール、関数コンポーネント設計、Props・リスト描画（React 19 `ref` Prop 対応） |
 | | 2.2 | `useState` と配列・オブジェクトのイミュータブル更新 |
-| | 2.3 | `useEffect` クリーンアップ、`useRef`、カスタムフック設計 |
-| | 2.4 | 処理が重くなる悪い実装例と React Compiler による最新最適化 |
+| | 2.3 | `useEffect` クリーンアップ、`useRef`、カスタムフック、React 19.0〜19.3 新 API（`useActionState`・`useEffectEvent`・`<Activity>`・`<ViewTransition>`） |
+| | 2.4 | 処理が重くなる悪い実装例と React Compiler v1.0（Vite 8 `@rolldown/plugin-babel` 構成）による最新最適化 |
 | **03. TypeScript 実践入門** | 3.1 | 基本型・ユニオン型・判別可能なユニオン型・`interface` と `type` |
-| | 3.2 | React Props 型・`React.ReactNode`・イベント型（`ChangeEvent` / `FormEvent`） |
+| | 3.2 | React Props 型（`ComponentProps`・`ReactNode`）・イベント型・`erasableSyntaxOnly` 対応 |
 | | 3.3 | ジェネリクス (`<T>`) とユーティリティ型（`Partial` / `Pick` / `Omit` / `Record`） |
-| | 3.4 | 言語を問わず避けるべきプログラミング全般のアンチパターンと解消法 |
+| | 3.4 | 言語を問わず避けるべきプログラミング全般のアンチパターンと解消法（ESLint `defineConfig` + `typescript-eslint`） |
 | **04. API 連携と非同期データ取得** | 4.1 | `fetch` API・`async / await`・HTTP メソッドと `response.ok` チェック |
 | | 4.2 | Loading / Error / Empty の 3 状態設計と `AbortController` |
-| | 4.3 | TanStack Query (React Query) によるキャッシュ管理と再取得 |
-| **05. 有名なフレームワークとエコシステム** | 5.1 | Next.js (App Router) — Server / Client Components・SSR・SSG |
-| | 5.2 | React Router v7 (Remix)・Astro・Vite SPA・Expo の比較と選定基準 |
-| | 5.3 | 状態管理（Zustand / Redux Toolkit）・フォーム（React Hook Form + Zod）・CSS 選定 |
+| | 4.3 | TanStack Query v5（`gcTime` / `isPending` / `invalidateQueries`）によるサーバー状態管理 |
+| **05. 有名なフレームワークとエコシステム** | 5.1 | Next.js 16 (App Router) — Turbopack・Cache Components (`'use cache'` / `cacheLife`)・`proxy.ts`・非同期 `params` |
+| | 5.2 | React Router v8・Astro 7・Vite 8 SPA・Expo SDK 58 の比較と選定基準 |
+| | 5.3 | Zustand v5・React Hook Form + Zod v4 (`z.email()` / `zod/mini`)・Tailwind CSS v4 (`@theme`)・Vitest 5 |
 
 ---
 
@@ -88,7 +88,7 @@ React と TypeScript の基礎から環境構築、REST API 連携、主要フ�
 
 ## 技術スタック
 
-- **フロントエンド**: React 19, TypeScript, Vite 8
+- **フロントエンド**: React 19（最新 19.3系）, TypeScript 7, Vite 8
 - **スタイリング**: Tailwind CSS v4 (`@tailwindcss/vite`), Lucide React
 - **ブラウザ内 TSX トランスパイラ**: Sucrase (`typescript`, `jsx`, `imports`)
 - **フォント**: Plus Jakarta Sans / Noto Sans JP / JetBrains Mono
@@ -113,7 +113,7 @@ React と TypeScript の基礎から環境構築、REST API 連携、主要フ�
     ├── hooks/
     │   └── useLearningProgress.ts       # localStorage 進捗永続化カスタムフック
     ├── data/
-    │   ├── curriculum.ts                # 全 5 モジュール・15 セクションの教材データ
+    │   ├── curriculum.ts                # 全 5 モジュール・17 セクションの教材データ
     │   ├── playgroundTemplates.ts       # ライブエディタ用スターターテンプレート
     │   └── frameworksAndApi.ts          # フレームワーク比較・モック API 定義
     ├── components/
@@ -133,7 +133,9 @@ React と TypeScript の基礎から環境構築、REST API 連携、主要フ�
 ## セットアップと開発コマンド
 
 ### 前提条件
-- Node.js 20 以上（LTS 推奨）
+- **Node.js 26 Active LTS（Lithium）推奨**（最低 Node.js 24 Maintenance LTS 以上）
+  - Node.js 20 以前はサポート終了（EOL）、Node.js 22 は 2027年4月末で EOL 予定です。
+  - Node.js 25 以降では Corepack が標準同梱されないため、`pnpm` を使用する場合は `npm install -g pnpm`（または `npm install -g corepack && corepack enable`）で導入してください。
 
 ### インストールと起動
 

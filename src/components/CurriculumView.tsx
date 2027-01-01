@@ -32,8 +32,8 @@ function SetupCommandBuilder() {
 
   const nodeInstallCmd =
     os === 'mac'
-      ? `# Homebrew で fnm（Node.js バージョン管理）を導入\nbrew install fnm\nfnm install --lts\nnode -v`
-      : `# winget で fnm（Node.js バージョン管理）を導入（PowerShell）\nwinget install Schniz.fnm\nfnm install --lts\nnode -v`;
+      ? `# Homebrew で fnm を導入しシェルへ反映（zsh の例）\nbrew install fnm\neval "$(fnm env --use-on-cd)"\nfnm install --lts\nnode -v`
+      : `# winget で fnm を導入しシェルへ反映（PowerShell）\nwinget install Schniz.fnm\nfnm env --use-on-cd | Out-String | Invoke-Expression\nfnm install --lts\nnode -v`;
 
   const scaffoldCmd = (() => {
     if (template === 'vite') {
@@ -46,12 +46,12 @@ function SetupCommandBuilder() {
       return `yarn create vite my-react-app --template react-ts\ncd my-react-app\nyarn\nyarn dev`;
     }
     if (pkg === 'npm') {
-      return `npx create-next-app@latest my-next-app --ts --tailwind --eslint --app\ncd my-next-app\nnpm run dev`;
+      return `npx create-next-app@latest my-next-app --ts --tailwind --eslint --app --react-compiler\ncd my-next-app\nnpm run dev`;
     }
     if (pkg === 'pnpm') {
-      return `pnpm create next-app my-next-app --ts --tailwind --eslint --app\ncd my-next-app\npnpm dev`;
+      return `pnpm create next-app my-next-app --ts --tailwind --eslint --app --react-compiler\ncd my-next-app\npnpm dev`;
     }
-    return `yarn create next-app my-next-app --ts --tailwind --eslint --app\ncd my-next-app\nyarn dev`;
+    return `yarn create next-app my-next-app --ts --tailwind --eslint --app --react-compiler\ncd my-next-app\nyarn dev`;
   })();
 
   return (

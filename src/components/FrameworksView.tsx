@@ -33,7 +33,7 @@ export function FrameworksView() {
               有名な React フレームワーク比較とアーキテクチャ選定
             </h1>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              React 本体は UI 構築ライブラリです。実際のプロダクトでは、SEO 要件・画面遷移・配信速度・ターゲット端末に応じて Next.js や Vite、React Router v7、Astro、Expo を選び分けます。
+              React 本体は UI 構築ライブラリです。実際のプロダクトでは、SEO 要件・画面遷移・配信速度・ターゲット端末に応じて Next.js 16 や Vite 8、React Router v8、Astro 7、Expo SDK 58 を選び分けます。
             </p>
           </div>
 
